@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Commons — Winter Edition</title>
-  <meta name="description" content="The Commons Winter Edition: a cozy, community-run Minecraft SMP with an 8-life system, a protected spawn Christmas tree, a player economy, and Santa wish-list events.">
+  <title>The Commons - Winter Edition</title>
+  <meta name="description" content="Winter break minecraft server for anyone in FHS and Friends">
   <meta name="theme-color" content="#0b1220">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
   <link rel="stylesheet" href="styles.css">
@@ -16,7 +16,7 @@
     <div class="container nav-inner">
       <a href="#top" class="brand">
         <span class="brand-mark" aria-hidden="true">❄</span>
-        <span>The Commons</span>
+        <span>The Commons - Winter Edition</span>
       </a>
       <nav aria-label="Primary">
         <ul class="nav-links">
@@ -33,8 +33,8 @@
     <section class="hero">
       <div class="container hero-inner">
         <p class="eyebrow">Minecraft SMP · Winter Edition</p>
-        <h1>The Commons</h1>
-        <p class="lede">A cozy, community-run survival world buried in snow. Build together, trade fairly, and guard the tree.</p>
+        <h1>The Commons - Winter Edition</h1>
+        <p class="lede">Winter break minecraft server for anyone in FHS and Friends</p>
 
         <div class="ip-card">
           <span class="ip-label">Server IP</span>
@@ -42,6 +42,10 @@
           <button id="copy-ip" class="btn btn-primary" type="button">
             <span class="btn-text">Copy IP</span>
           </button>
+        </div>
+        <div class="ip-sub">
+          <p>Bedrock IP: N/A</p>
+          <p>Bedrock Port: N/A</p>
         </div>
         <p id="copy-feedback" class="sr-only" aria-live="polite"></p>
 
@@ -70,17 +74,74 @@
     <section id="rules" class="section">
       <div class="container">
         <h2 class="section-title">Server Rules</h2>
-        <p class="section-sub">Short version: be kind, play fair, and leave the world better than you found it.</p>
 
         <ol class="rules-list">
-          <li><strong>Respect everyone.</strong> No harassment, hate speech, or targeted griefing — in chat or in game.</li>
-          <li><strong>No griefing or theft.</strong> Don't break, take from, or alter builds and chests that aren't yours.</li>
-          <li><strong>No cheats or exploits.</strong> No x-ray, hacked clients, dupes, or lag machines. Report bugs instead.</li>
-          <li><strong>Hands off the tree.</strong> The spawn Christmas tree zone is protected. No building, breaking, or PvP inside it.</li>
-          <li><strong>Fair trade only.</strong> Honor your deals. Scamming in the economy leads to a ban.</li>
-          <li><strong>Keep chat friendly.</strong> PG-13 and English in global chat; take arguments to DMs or staff.</li>
-          <li><strong>Staff have the final say.</strong> If something isn't listed but feels wrong, it probably is.</li>
+          <li class="rule-card">
+            <h3>No Hacks or Unfair Mods</h3>
+            <ul>
+              <li>Don't use hack clients, X-ray, duping exploits or macros.</li>
+              <li>Banned Mods / Resource Packs (Will be updated):
+                <ul>
+                  <li>Freecam</li>
+                  <li>X-ray</li>
+                </ul>
+              </li>
+              <li>If you have to ask whether it's allowed, it's probably not.</li>
+            </ul>
+          </li>
+          <li class="rule-card">
+            <h3>No Lag Machines</h3>
+            <ul>
+              <li>Do not build redstone/entity machines or use mods designed to lag the server.</li>
+            </ul>
+          </li>
+          <li class="rule-card">
+            <h3>Be Respectful</h3>
+            <ul>
+              <li>Do not harass other players.</li>
+              <li>No hate speech.</li>
+              <li>Refrain from using or quoting hateful/offensive historical events.</li>
+            </ul>
+          </li>
+          <li class="rule-card">
+            <h3>No Underground Bases</h3>
+            <ul>
+              <li>Your base must have a significant above-ground build. For example, a house with a large basement is allowed, but you can't just dig a hole and hide a giant base underground.</li>
+              <li>You can have things underground as long as a largely visible part of your base is above ground. This mainly encourages people to be social and talk with others.</li>
+            </ul>
+          </li>
+          <li class="rule-card">
+            <h3>No Griefing</h3>
+            <ul>
+              <li>No destroying bases, including griefing and large-scale stealing or destroying gear.</li>
+            </ul>
+          </li>
+          <li class="rule-card">
+            <h3>No Spawnkilling / Killing Ungeared Players</h3>
+            <ul>
+              <li>No killing someone right after they died (regardless of what they died to).</li>
+              <li>Don't kill people with nothing, which mostly falls under the no-spawnkilling rule. However, if a player chooses not to carry gear, this rule does not apply.</li>
+            </ul>
+          </li>
+          <li class="rule-card">
+            <h3>No Combat Logging</h3>
+            <ul>
+              <li>Don't leave the game while being chased or attacked.</li>
+              <li>Never leave the game while actively fighting, running, or hiding. You can leave after three minutes of peace.</li>
+            </ul>
+          </li>
+          <li class="rule-card">
+            <h3>No Alt Accounts</h3>
+            <ul>
+              <li>Don't join with more than one account. If you need to join on Java one day and switch to Bedrock another, let us know.</li>
+            </ul>
+          </li>
         </ol>
+
+        <div class="rules-closing">
+          <p>Depending on how severe it is, you could be issued a warning and/or kicked from the session if you breach any of these rules.</p>
+          <p>These rules are there to make the server more fun to play on and more sociable. Have fun!</p>
+        </div>
       </div>
     </section>
 
@@ -88,52 +149,88 @@
     <section id="gameplay" class="section section-alt">
       <div class="container">
         <h2 class="section-title">Gameplay Overview</h2>
-        <p class="section-sub">What makes this season different.</p>
 
+        <!-- Server Information -->
+        <h3 class="group-title">Server Information</h3>
         <div class="card-grid">
-          <article class="card">
+          <article class="card card-wide">
             <div class="card-icon" aria-hidden="true">❤️</div>
-            <h3>8-Life System</h3>
-            <p>Everyone starts the season with <strong>8 lives</strong>. Each death costs one.</p>
+            <h4>Life System</h4>
+            <p>Every player starts with 8 lives. Your name is color coded so everyone can see where you are. Bedrock players can't see the life color; you have to run <code>/lives get &lt;username&gt;</code> to see that.</p>
+            <table class="lives-table">
+              <thead>
+                <tr><th scope="col">Lives Remaining</th><th scope="col">Name Color</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>8-7 Lives</td><td><span class="swatch" style="--c:#00aa00"></span><span style="color:#2fc22f">Dark Green</span></td></tr>
+                <tr><td>6-5 Lives</td><td><span class="swatch" style="--c:#55ff55"></span><span style="color:#55ff55">Light Green</span></td></tr>
+                <tr><td>4-3 Lives</td><td><span class="swatch" style="--c:#ffff55"></span><span style="color:#ffff55">Yellow</span></td></tr>
+                <tr><td>2 Lives</td><td><span class="swatch" style="--c:#ffaa00"></span><span style="color:#ffaa00">Orange</span></td></tr>
+                <tr><td>1 Life</td><td><span class="swatch" style="--c:#ff5555"></span><span style="color:#ff5555">Red</span></td></tr>
+              </tbody>
+            </table>
             <ul class="card-list">
-              <li>Your remaining lives show next to your name.</li>
-              <li>Run out and you become a spectator until the next event.</li>
-              <li>Lives can be earned back through special events.</li>
+              <li><strong>Permanent Death:</strong> Once you lose all 8 lives, you are placed into Spectator Mode. You are welcome to stick around and watch, but do not leak information (bases, locations, etc.) to players.</li>
             </ul>
           </article>
 
           <article class="card">
-            <div class="card-icon" aria-hidden="true">🎄</div>
-            <h3>Spawn Tree Zone</h3>
-            <p>The giant Christmas tree at spawn is a <strong>protected safe zone</strong>.</p>
+            <div class="card-icon" aria-hidden="true">⚔️</div>
+            <h4>Kill Penalty</h4>
+            <p>PvP is allowed, but there is a cost to encourage teamwork and keep things friendly:</p>
             <ul class="card-list">
-              <li>No PvP, block breaking, or placing inside the zone.</li>
-              <li>Mobs can't spawn there — a safe spot for new players.</li>
-              <li>Gathering point for every server event.</li>
+              <li><strong>Heart Loss:</strong> Every player kill permanently removes 2 hearts from your max health for your current life (unless in the Chateau or Dungeon—more info below). If you have 2 or fewer lives, you only lose 1 heart.</li>
+              <li><strong>Reset on Death:</strong> When you die and go to your next life, your max hearts reset to full.</li>
             </ul>
           </article>
 
           <article class="card">
-            <div class="card-icon" aria-hidden="true">🪙</div>
-            <h3>Economy</h3>
-            <p>A player-driven economy built on trade and shops.</p>
+            <div class="card-icon" aria-hidden="true">🎙️</div>
+            <h4>Mods Needed</h4>
             <ul class="card-list">
-              <li>Set up a shop stall in the market district.</li>
-              <li>Earn coins by selling goods, services, and builds.</li>
-              <li>Prices are set by players, not the server.</li>
+              <li><strong>Simple Voice Chat:</strong> Adds in-game voice chat (not required, but heavily recommended).</li>
             </ul>
           </article>
+        </div>
 
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">🎅</div>
-            <h3>Santa Wish-List Events</h3>
-            <p>Submit a wish list, and Santa might deliver.</p>
+        <!-- Removed & Modified Features -->
+        <h3 class="group-title">Removed &amp; Modified Features</h3>
+        <div class="feature-grid">
+          <div class="feature"><strong>Mount Buffs:</strong> Happy Ghasts, horses, and similar mounts are buffed for both speed and health.</div>
+          <div class="feature"><strong>Maces:</strong> Maces have been removed from the loot table.</div>
+          <div class="feature"><strong>Netherite:</strong> Netherite upgrade templates are unobtainable (gear is still possible to obtain).</div>
+          <div class="feature"><strong>Enchanting Tables:</strong> Enchanting tables can no longer be crafted.</div>
+          <div class="feature"><strong>Villager Trade Nerfs:</strong> Villagers can no longer sell emeralds for items; emeralds can only be gathered from mining, looting the chateau, fishing, and Santa. Librarians are heavily nerfed (first trade level does not sell enchanted books).</div>
+          <div class="feature"><strong>Fishing Buff:</strong> To make up for the villager nerf, fishing loot tables have been buffed (higher rates of enchanted books and emeralds).</div>
+        </div>
+
+        <!-- Chateau & Dungeon -->
+        <h3 class="group-title">Chateau &amp; Dungeon</h3>
+        <div class="feature-grid">
+          <div class="feature"><strong>Location &amp; Restocks:</strong> Right near spawn, there's a fairly large chateau that slowly improves. Each day at a random time, you'll get a notification that the chateau and dungeon will be restocked in 15 minutes. When that timer expires, both the chateau and dungeon will be stocked with gear matched to the players' level.</div>
+          <div class="feature"><strong>PvP Area:</strong> The chateau is the server's only "PvP area." In this area, you will not lose hearts if you kill anyone, though you will still lose a life if you die.</div>
+          <div class="feature"><strong>Occupying the Chateau:</strong> Players may build in and loot the chateau for resources or use it as a base. Keep in mind the chateau and dungeon update every session—builds and storage may be lost. We will try to preserve them, but cannot guarantee it.</div>
+          <div class="feature"><strong>Dungeon:</strong> Located directly below the chateau, the dungeon cannot be mined into (it is surrounded by unbreakable blocks) and can only be accessed via the chateau.</div>
+          <div class="feature"><strong>Dungeon Loot &amp; Enchanting Table:</strong> The dungeon holds better loot than the chateau, scattered throughout, and gets stronger the deeper you go. At the end is the server's only enchanting table. You cannot place bookshelves to upgrade it—instead, it gradually gains more bookshelves as days pass. Both the table and bookshelves are unbreakable and cannot be taken or destroyed.</div>
+          <div class="feature"><strong>Session Resets &amp; Difficulty:</strong> At the start of each session, the dungeon is resupplied, and enemies respawn. The dungeon is meant to be difficult—you will likely die if you are not prepared.</div>
+        </div>
+
+        <!-- Gifts & Events -->
+        <h3 class="group-title">Gifts &amp; Events</h3>
+        <div class="feature-grid">
+          <div class="feature"><strong>Christmas Tree:</strong> At spawn, a giant, unbreakable Christmas tree sits surrounded by retextured chests that act as presents.</div>
+          <div class="feature"><strong>Linked Present Chests:</strong>
             <ul class="card-list">
-              <li>Post your wish list in the Discord before each event.</li>
-              <li>Good behavior and community help boost your odds.</li>
-              <li>Gifts are handed out under the spawn tree.</li>
+              <li>The present chests are per-player and all linked together; any present chest around the tree opens your personal gift inventory, and taking an item out removes it from all of them (just like an Ender Chest).</li>
+              <li>None of the present chests can be broken.</li>
             </ul>
-          </article>
+          </div>
+          <div class="feature"><strong>Christmas Lists:</strong>
+            <ul class="card-list">
+              <li>You can leave a written Christmas list inside your chest, and Santa may leave you items from it depending on whether you've been good or bad (helping players and sharing gear vs. griefing, stealing, or killing people).</li>
+            </ul>
+          </div>
+          <div class="feature"><strong>Mini-Events:</strong> Every few days, Santa will host friendly mini-events where players can participate and win small rewards.</div>
         </div>
       </div>
     </section>
@@ -141,56 +238,23 @@
     <!-- JOIN -->
     <section id="join" class="section">
       <div class="container">
-        <h2 class="section-title">Get Ready to Play</h2>
-        <p class="section-sub">Grab the modpack, join the Discord, and hop in.</p>
-
-        <div class="join-grid">
-          <div class="join-card">
-            <h3>Downloads</h3>
-            <ul class="download-list">
-              <li>
-                <a class="download-link" id="link-modpack" href="#" target="_blank" rel="noopener">
-                  <span class="dl-title">Winter Modpack</span>
-                  <span class="dl-meta" id="modpack-meta">Modrinth / CurseForge</span>
-                </a>
-              </li>
-              <li>
-                <a class="download-link" id="link-resourcepack" href="#" target="_blank" rel="noopener">
-                  <span class="dl-title">Winter Resource Pack</span>
-                  <span class="dl-meta">Optional · snowy textures</span>
-                </a>
-              </li>
-              <li>
-                <a class="download-link" id="link-launcher" href="https://prismlauncher.org/" target="_blank" rel="noopener">
-                  <span class="dl-title">Prism Launcher</span>
-                  <span class="dl-meta">Recommended launcher for modpacks</span>
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div class="join-card discord-card">
-            <h3>Join the Community</h3>
-            <p>Event announcements, wish-list submissions, trading, and support all happen on Discord.</p>
+        <div class="join-cta">
+          <p class="join-text">Join our Discord to join, or fill out this form if you don't have Discord.</p>
+          <div class="join-buttons">
             <a class="btn btn-discord" id="link-discord" href="#" target="_blank" rel="noopener">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
               Join our Discord
             </a>
+            <a class="btn btn-outline" href="https://forms.gle/MU5oBbzp33oU38ku7" target="_blank" rel="noopener">Fill Out Whitelist Form</a>
           </div>
         </div>
-
-        <ol class="steps">
-          <li><span class="step-num">1</span>Install the modpack in your launcher.</li>
-          <li><span class="step-num">2</span>Copy the server IP above.</li>
-          <li><span class="step-num">3</span>Multiplayer → Add Server → paste → join!</li>
-        </ol>
       </div>
     </section>
   </main>
 
   <footer class="footer">
     <div class="container">
-      <p>The Commons — Winter Edition · Not affiliated with Mojang or Microsoft.</p>
+      <p>The Commons - Winter Edition</p>
     </div>
   </footer>
 

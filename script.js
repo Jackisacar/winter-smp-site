@@ -4,18 +4,12 @@
 const CONFIG = {
   serverIp: "play.example.com",          // <YOUR_SERVER_IP>
   discordInvite: "https://discord.gg/YOUR_INVITE",
-  modpackUrl: "https://modrinth.com/",   // link to your modpack page
-  modpackMeta: "Modrinth / CurseForge",  // small text under the modpack link
-  resourcePackUrl: "https://modrinth.com/",
   statusRefreshMs: 60_000,               // re-check status every 60 seconds
 };
 
 /* ---------- Apply config to the page ---------- */
 document.getElementById("server-ip").textContent = CONFIG.serverIp;
 document.getElementById("link-discord").href = CONFIG.discordInvite;
-document.getElementById("link-modpack").href = CONFIG.modpackUrl;
-document.getElementById("modpack-meta").textContent = CONFIG.modpackMeta;
-document.getElementById("link-resourcepack").href = CONFIG.resourcePackUrl;
 
 /* ---------- Copy IP ---------- */
 const copyBtn = document.getElementById("copy-ip");
