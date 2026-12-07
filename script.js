@@ -1,9 +1,10 @@
 /* =========================================================
-   POLL SYNC — paste your Google Apps Script web app URL here
-   (see google-apps-script/poll.gs). Leave empty ("") to keep
-   votes local to each visitor's browser.
+   POLL SYNC — Google Apps Script web app URL.
+   GET returns { counts: { "<option text>": n } } (Discord + website
+   votes combined); POST takes { changes: [{ option, delta }] }.
+   Leave empty ("") to keep votes local to each visitor's browser.
    ========================================================= */
-const POLL_API_URL = "https://script.google.com/macros/s/AKfycbw_HaE0IVM86PW3pRS8M2gmjl9z6vcOcexiU5MJrO5Np3EqzLrIfST_EGkDC6JDv1Yc/exec";
+const POLL_API_URL = "https://script.google.com/macros/s/AKfycbyU69HVX8UixsHsy5L2g94Pwb_00K7Xb4TArNnTE7vtgIhHllcUdXTVyJj5mbB00PPmgg/exec";
 
 /* =========================================================
    SITE CONFIG — edit these values for your server
@@ -108,7 +109,8 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
 
 /* ---------- Session poll ---------- */
 (function poll() {
-  // Starting counts from the Discord poll. Website votes are added on top.
+  // Seed counts are ONLY an offline fallback. When the live fetch works,
+  // the sheet's totals (Discord votes + website votes) are used as-is.
   const OPTIONS = [
     { id: "mon21", label: "Monday 21: (6–9PM)",            seed: 7, confirmed: true },
     { id: "tue22", label: "Tuesday 22: (6–9PM)",           seed: 6, confirmed: true },
@@ -121,49 +123,67 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
     { id: "thu31", label: "Thursday 31: (6–9PM)",          seed: 6 },
     { id: "fri01", label: "Friday January 1st: (6–9PM)",   seed: 7 },
   ];
+  const KEY = "commonsPoll.v2";
+  const OLD_KEY = "commonsPoll.v1";
+
+  // Normalize option text so "Monday 21: (6-9PM)", "monday 21 (6–9 PM)"
+  // and the row id all match the same row.
+  const norm = (s) => String(s)
+    .toLowerCase()
+    .replace(/[‐-―−]/g, "-") // en/em dashes, minus → hyphen
+    .replace(/[^a-z0-9]/g, "");            // drop spaces, punctuation, hyphens
+  const LOOKUP = new Map();
+  for (const o of OPTIONS) { LOOKUP.set(norm(o.label), o.id); LOOKUP.set(norm(o.id), o.id); }
   const VALID = new Set(OPTIONS.map((o) => o.id));
-  const KEY = "commonsPoll.v1";
+  const byId = Object.fromEntries(OPTIONS.map((o) => [o.id, o]));
 
   const list = document.getElementById("poll-options");
   const totalEl = document.getElementById("poll-total");
+  const liveEl = document.getElementById("poll-live");
   const syncEl = document.getElementById("poll-sync");
   const removeBtn = document.getElementById("poll-remove");
   if (!list) return;
 
   // --- persisted state ---
   // selected: this visitor's current choices
-  // synced:   the choices the server last recorded for this visitor
-  // voterId:  random id so the server can replace (not duplicate) a vote
-  function load() {
-    try {
-      const s = JSON.parse(localStorage.getItem(KEY)) || {};
-      return {
-        voterId: s.voterId || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()),
-        selected: new Set((s.selected || []).filter((id) => VALID.has(id))),
-        synced: new Set((s.synced || []).filter((id) => VALID.has(id))),
-      };
-    } catch {
-      return { voterId: String(Math.random()).slice(2) + Date.now(), selected: new Set(), synced: new Set() };
-    }
+  // synced:   the choices whose +1 the sheet has already recorded
+  function readJSON(key) {
+    try { return JSON.parse(localStorage.getItem(key)) || null; } catch { return null; }
   }
-  const state = load();
-  let remote = {}; // website vote counts from the server (includes this visitor's synced vote)
+  const saved = readJSON(KEY);
+  const old = saved ? null : readJSON(OLD_KEY); // carry over choices from the previous backend
+  const clean = (arr) => new Set((arr || []).filter((id) => VALID.has(id)));
+  const state = {
+    selected: clean(saved ? saved.selected : old && old.selected),
+    synced: clean(saved && saved.synced), // old backend's votes aren't in the new sheet
+  };
 
   function save() {
     try {
-      localStorage.setItem(KEY, JSON.stringify({
-        voterId: state.voterId,
-        selected: [...state.selected],
-        synced: [...state.synced],
-      }));
+      localStorage.setItem(KEY, JSON.stringify({ selected: [...state.selected], synced: [...state.synced] }));
+      localStorage.removeItem(OLD_KEY);
     } catch { /* storage unavailable: vote lasts for this visit only */ }
   }
 
+  let live = null; // { id: count } from the sheet, or null when offline
+
+  // Map the sheet's option keys onto our rows (summing any duplicates,
+  // e.g. one key with "-" and one with "–").
+  function mapCounts(raw) {
+    const out = Object.fromEntries(OPTIONS.map((o) => [o.id, 0]));
+    for (const [key, n] of Object.entries(raw || {})) {
+      const id = LOOKUP.get(norm(key));
+      if (id) out[id] += Number(n) || 0;
+      else console.warn("Poll: unmatched option from sheet:", key);
+    }
+    return out;
+  }
+
   function countFor(o) {
-    const fromServer = remote[o.id] || 0;
-    const mineOnServer = state.synced.has(o.id) ? 1 : 0;
-    const mineNow = state.selected.has(o.id) ? 1 : 0;
-    return o.seed + Math.max(0, fromServer - mineOnServer) + mineNow;
+    const mine = state.selected.has(o.id) ? 1 : 0;
+    if (!live) return o.seed + mine; // offline fallback
+    const recorded = state.synced.has(o.id) ? 1 : 0;
+    return Math.max(0, live[o.id] - recorded + mine);
   }
 
   // --- build rows ---
@@ -200,68 +220,85 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
       const n = counts[i];
       const pct = total ? Math.round((n / total) * 100) : 0;
       const row = rows[o.id];
-      const checked = state.selected.has(o.id);
-      row.setAttribute("aria-checked", String(checked));
+      row.setAttribute("aria-checked", String(state.selected.has(o.id)));
       row.setAttribute("aria-label", `${o.label}${o.confirmed ? ", confirmed" : ""}: ${n} vote${n === 1 ? "" : "s"}, ${pct}%`);
       row.querySelector(".poll-fill").style.width = `${pct}%`;
       row.querySelector(".poll-count").textContent = `${n} vote${n === 1 ? "" : "s"}`;
       row.querySelector(".poll-pct").textContent = `${pct}%`;
     });
     totalEl.textContent = `${total} vote${total === 1 ? "" : "s"}`;
+    liveEl.hidden = !live;
     removeBtn.disabled = state.selected.size === 0;
   }
 
   function setSync(msg) { syncEl.textContent = msg; }
 
-  // --- server sync (only when POLL_API_URL is set) ---
-  // GET  POLL_API_URL               -> { counts: { mon21: 3, ... } }
-  // POST POLL_API_URL {voterId, choices: [...]} -> { counts: { ... } }
+  // --- server sync ---
+  // GET  POLL_API_URL                         -> { ok, counts: { "<option>": n } }
+  // POST POLL_API_URL { changes: [{option, delta}] } -> { ok, counts }
   async function fetchCounts() {
-    if (!POLL_API_URL) return;
+    if (!POLL_API_URL) return false;
     try {
       const res = await fetch(POLL_API_URL, { cache: "no-store" });
       const data = await res.json();
-      if (data && data.counts) {
-        remote = data.counts;
-        setSync("Live results");
-        render();
-      }
+      if (!data || typeof data.counts !== "object") throw new Error("No counts in response");
+      live = mapCounts(data.counts);
+      render();
+      return true;
     } catch (err) {
       console.warn("Poll fetch failed:", err);
-      setSync("Couldn't load live results — showing saved results");
+      if (!live) setSync("Offline — showing saved results");
+      return false;
     }
   }
 
-  let postTimer;
+  // Changes the sheet hasn't recorded yet: +1 for new picks, -1 for removed ones.
+  function pendingChanges() {
+    const changes = [];
+    for (const id of state.selected) if (!state.synced.has(id)) changes.push({ id, delta: 1 });
+    for (const id of state.synced) if (!state.selected.has(id)) changes.push({ id, delta: -1 });
+    return changes;
+  }
+
+  let postTimer = null;
+  let posting = false;
   function queuePost() {
-    if (!POLL_API_URL) {
-      setSync(state.selected.size ? "Your vote is saved on this device" : "");
-      return;
-    }
-    setSync("Saving…");
+    if (!POLL_API_URL) return;
     clearTimeout(postTimer);
-    postTimer = setTimeout(postVote, 600);
+    if (pendingChanges().length) setSync("Saving…");
+    postTimer = setTimeout(postChanges, 500);
   }
 
-  async function postVote() {
-    const choices = [...state.selected];
+  async function postChanges() {
+    if (posting) return; // the running post re-checks when it finishes
+    const changes = pendingChanges();
+    if (!changes.length) return;
+    posting = true;
     try {
       // text/plain avoids a CORS preflight, which Apps Script can't answer
       const res = await fetch(POLL_API_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ voterId: state.voterId, choices }),
+        body: JSON.stringify({ changes: changes.map((c) => ({ option: byId[c.id].label, delta: c.delta })) }),
       });
-      const data = await res.json();
-      if (!data || !data.counts) throw new Error(data && data.error ? data.error : "Bad response");
-      remote = data.counts;
-      state.synced = new Set(choices);
+      const data = await res.json().catch(() => null);
+      if (data && data.ok === false) throw new Error(data.error || "Server rejected the vote");
+      // The sheet now has these changes recorded
+      for (const c of changes) c.delta > 0 ? state.synced.add(c.id) : state.synced.delete(c.id);
       save();
-      setSync(choices.length ? "Vote saved" : "Vote removed");
-      render();
+      if (data && typeof data.counts === "object") {
+        live = mapCounts(data.counts);
+        render();
+      } else {
+        await fetchCounts();
+      }
+      setSync(state.selected.size ? "Vote saved" : "Vote removed");
     } catch (err) {
       console.warn("Poll vote failed:", err);
       setSync("Couldn't sync — saved on this device, will retry");
+    } finally {
+      posting = false;
+      if (pendingChanges().length) queuePost();
     }
   }
 
@@ -269,25 +306,26 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
     state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id);
     save();
     render();
-    queuePost();
+    if (POLL_API_URL) queuePost();
+    else setSync(state.selected.size ? "Your vote is saved on this device" : "");
   }
 
   removeBtn.addEventListener("click", () => {
     state.selected.clear();
     save();
     render();
-    queuePost();
+    if (POLL_API_URL) queuePost();
+    else setSync("");
   });
 
-  save(); // persist voterId on first visit
+  save();
   render();
   if (POLL_API_URL) {
-    fetchCounts().then(() => {
-      // retry a vote that didn't reach the server last time
-      const pending = [...state.selected].sort().join() !== [...state.synced].sort().join();
-      if (pending) queuePost();
-    });
-    setInterval(fetchCounts, 60_000);
+    fetchCounts().then((ok) => { if (ok && pendingChanges().length) queuePost(); });
+    setInterval(async () => {
+      const ok = await fetchCounts();
+      if (ok && pendingChanges().length) queuePost(); // retry an earlier failed post
+    }, 60_000);
   } else if (state.selected.size) {
     setSync("Your vote is saved on this device");
   }

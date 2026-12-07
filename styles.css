@@ -277,7 +277,15 @@ h1 {
   font-size: .85rem; color: var(--muted);
 }
 .poll-total { font-weight: 600; color: var(--text); }
-.poll-sync { flex: 1; }
+.poll-live {
+  display: inline-flex; align-items: center; gap: .35rem;
+  font-size: .75rem; color: var(--muted);
+}
+.poll-live[hidden] { display: none; }
+.poll-live::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+}
+.poll-sync { flex: 1; text-align: right; }
 .poll-remove {
   font: inherit; font-weight: 600; font-size: .85rem; cursor: pointer;
   background: transparent; color: var(--ice); border: 1px solid var(--border);
