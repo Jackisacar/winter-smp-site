@@ -1,4 +1,11 @@
 /* =========================================================
+   POLL SYNC — paste your Google Apps Script web app URL here
+   (see google-apps-script/poll.gs). Leave empty ("") to keep
+   votes local to each visitor's browser.
+   ========================================================= */
+const POLL_API_URL = "";
+
+/* =========================================================
    SITE CONFIG — edit these values for your server
    ========================================================= */
 const CONFIG = {
@@ -98,6 +105,193 @@ async function fetchStatus() {
 
 fetchStatus();
 setInterval(fetchStatus, CONFIG.statusRefreshMs);
+
+/* ---------- Session poll ---------- */
+(function poll() {
+  // Starting counts from the Discord poll. Website votes are added on top.
+  const OPTIONS = [
+    { id: "mon21", label: "Monday 21: (6–9PM)",            seed: 7, confirmed: true },
+    { id: "tue22", label: "Tuesday 22: (6–9PM)",           seed: 6, confirmed: true },
+    { id: "wed23", label: "Wednesday 23: (6–9PM)",         seed: 7, confirmed: true },
+    { id: "sat26", label: "Saturday 26: (6–9PM)",          seed: 6 },
+    { id: "sun27", label: "Sunday 27: (6–9PM)",            seed: 4 },
+    { id: "mon28", label: "Monday 28: (6–9PM)",            seed: 6 },
+    { id: "tue29", label: "Tuesday 29: (6–9PM)",           seed: 6 },
+    { id: "wed30", label: "Wednesday 30: (6–9PM)",         seed: 4 },
+    { id: "thu31", label: "Thursday 31: (6–9PM)",          seed: 6 },
+    { id: "fri01", label: "Friday January 1st: (6–9PM)",   seed: 7 },
+  ];
+  const VALID = new Set(OPTIONS.map((o) => o.id));
+  const KEY = "commonsPoll.v1";
+
+  const list = document.getElementById("poll-options");
+  const totalEl = document.getElementById("poll-total");
+  const syncEl = document.getElementById("poll-sync");
+  const removeBtn = document.getElementById("poll-remove");
+  if (!list) return;
+
+  // --- persisted state ---
+  // selected: this visitor's current choices
+  // synced:   the choices the server last recorded for this visitor
+  // voterId:  random id so the server can replace (not duplicate) a vote
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY)) || {};
+      return {
+        voterId: s.voterId || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()),
+        selected: new Set((s.selected || []).filter((id) => VALID.has(id))),
+        synced: new Set((s.synced || []).filter((id) => VALID.has(id))),
+      };
+    } catch {
+      return { voterId: String(Math.random()).slice(2) + Date.now(), selected: new Set(), synced: new Set() };
+    }
+  }
+  const state = load();
+  let remote = {}; // website vote counts from the server (includes this visitor's synced vote)
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        voterId: state.voterId,
+        selected: [...state.selected],
+        synced: [...state.synced],
+      }));
+    } catch { /* storage unavailable: vote lasts for this visit only */ }
+  }
+
+  function countFor(o) {
+    const fromServer = remote[o.id] || 0;
+    const mineOnServer = state.synced.has(o.id) ? 1 : 0;
+    const mineNow = state.selected.has(o.id) ? 1 : 0;
+    return o.seed + Math.max(0, fromServer - mineOnServer) + mineNow;
+  }
+
+  // --- build rows ---
+  const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#04121f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  const rows = {};
+  for (const o of OPTIONS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "poll-option";
+    btn.setAttribute("role", "checkbox");
+    btn.dataset.id = o.id;
+    btn.innerHTML = `
+      <span class="poll-fill"></span>
+      <span class="poll-check">${CHECK}</span>
+      <span class="poll-label"><span class="poll-text"></span>${o.confirmed ? '<span class="poll-badge">Confirmed</span>' : ""}</span>
+      <span class="poll-stats"><span class="poll-count"></span><span class="poll-pct"></span></span>`;
+    // keep the "(6–9PM)" part from breaking across lines
+    const textEl = btn.querySelector(".poll-text");
+    const cut = o.label.lastIndexOf(" (");
+    textEl.append(o.label.slice(0, cut + 1));
+    const time = document.createElement("span");
+    time.className = "nowrap";
+    time.textContent = o.label.slice(cut + 1);
+    textEl.append(time);
+    btn.addEventListener("click", () => toggle(o.id));
+    list.appendChild(btn);
+    rows[o.id] = btn;
+  }
+
+  function render() {
+    const counts = OPTIONS.map(countFor);
+    const total = counts.reduce((a, b) => a + b, 0);
+    OPTIONS.forEach((o, i) => {
+      const n = counts[i];
+      const pct = total ? Math.round((n / total) * 100) : 0;
+      const row = rows[o.id];
+      const checked = state.selected.has(o.id);
+      row.setAttribute("aria-checked", String(checked));
+      row.setAttribute("aria-label", `${o.label}${o.confirmed ? ", confirmed" : ""}: ${n} vote${n === 1 ? "" : "s"}, ${pct}%`);
+      row.querySelector(".poll-fill").style.width = `${pct}%`;
+      row.querySelector(".poll-count").textContent = `${n} vote${n === 1 ? "" : "s"}`;
+      row.querySelector(".poll-pct").textContent = `${pct}%`;
+    });
+    totalEl.textContent = `${total} vote${total === 1 ? "" : "s"}`;
+    removeBtn.disabled = state.selected.size === 0;
+  }
+
+  function setSync(msg) { syncEl.textContent = msg; }
+
+  // --- server sync (only when POLL_API_URL is set) ---
+  // GET  POLL_API_URL               -> { counts: { mon21: 3, ... } }
+  // POST POLL_API_URL {voterId, choices: [...]} -> { counts: { ... } }
+  async function fetchCounts() {
+    if (!POLL_API_URL) return;
+    try {
+      const res = await fetch(POLL_API_URL, { cache: "no-store" });
+      const data = await res.json();
+      if (data && data.counts) {
+        remote = data.counts;
+        setSync("Live results");
+        render();
+      }
+    } catch (err) {
+      console.warn("Poll fetch failed:", err);
+      setSync("Couldn't load live results — showing saved results");
+    }
+  }
+
+  let postTimer;
+  function queuePost() {
+    if (!POLL_API_URL) {
+      setSync(state.selected.size ? "Your vote is saved on this device" : "");
+      return;
+    }
+    setSync("Saving…");
+    clearTimeout(postTimer);
+    postTimer = setTimeout(postVote, 600);
+  }
+
+  async function postVote() {
+    const choices = [...state.selected];
+    try {
+      // text/plain avoids a CORS preflight, which Apps Script can't answer
+      const res = await fetch(POLL_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ voterId: state.voterId, choices }),
+      });
+      const data = await res.json();
+      if (!data || !data.counts) throw new Error(data && data.error ? data.error : "Bad response");
+      remote = data.counts;
+      state.synced = new Set(choices);
+      save();
+      setSync(choices.length ? "Vote saved" : "Vote removed");
+      render();
+    } catch (err) {
+      console.warn("Poll vote failed:", err);
+      setSync("Couldn't sync — saved on this device, will retry");
+    }
+  }
+
+  function toggle(id) {
+    state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id);
+    save();
+    render();
+    queuePost();
+  }
+
+  removeBtn.addEventListener("click", () => {
+    state.selected.clear();
+    save();
+    render();
+    queuePost();
+  });
+
+  save(); // persist voterId on first visit
+  render();
+  if (POLL_API_URL) {
+    fetchCounts().then(() => {
+      // retry a vote that didn't reach the server last time
+      const pending = [...state.selected].sort().join() !== [...state.synced].sort().join();
+      if (pending) queuePost();
+    });
+    setInterval(fetchCounts, 60_000);
+  } else if (state.selected.size) {
+    setSync("Your vote is saved on this device");
+  }
+})();
 
 /* ---------- Snowfall ---------- */
 (function snow() {
