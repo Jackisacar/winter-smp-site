@@ -2,8 +2,8 @@
    SITE CONFIG — edit these values for your server
    ========================================================= */
 const CONFIG = {
-  serverIp: "play.example.com",          // <YOUR_SERVER_IP>
-  discordInvite: "https://discord.gg/YOUR_INVITE",
+  serverIp: "157.85.92.249:25368",
+  discordInvite: "https://discord.gg/ReNbbhAAQ6",
   statusRefreshMs: 60_000,               // re-check status every 60 seconds
 };
 
