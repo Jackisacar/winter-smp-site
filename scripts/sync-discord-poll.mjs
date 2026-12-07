@@ -27,7 +27,10 @@ if (!res.ok) {
 }
 const msg = await res.json();
 if (!msg.poll || !msg.poll.answers) {
-  console.error("That message has no poll, or the bot can't see it (turn on Message Content Intent).");
+  const hidden = !msg.content && !(msg.embeds || []).length && !(msg.attachments || []).length;
+  console.error(hidden
+    ? "Discord hid the message body: turn on Message Content Intent (Developer Portal → Bot → Privileged Gateway Intents)."
+    : "That message has no poll — check MESSAGE_ID points at the poll message.");
   process.exit(1);
 }
 
