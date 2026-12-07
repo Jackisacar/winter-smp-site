@@ -3,7 +3,7 @@
    (see google-apps-script/poll.gs). Leave empty ("") to keep
    votes local to each visitor's browser.
    ========================================================= */
-const POLL_API_URL = "";
+const POLL_API_URL = "https://script.google.com/macros/s/AKfycbw_HaE0IVM86PW3pRS8M2gmjl9z6vcOcexiU5MJrO5Np3EqzLrIfST_EGkDC6JDv1Yc/exec";
 
 /* =========================================================
    SITE CONFIG — edit these values for your server
