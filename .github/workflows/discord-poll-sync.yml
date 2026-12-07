@@ -1,0 +1,31 @@
+name: Sync Discord poll
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may run it a bit late)
+  workflow_dispatch:          # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-poll-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Send Discord poll counts to Apps Script
+        run: node scripts/sync-discord-poll.mjs
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+          CHANNEL_ID: "1577522064632578130"
+          MESSAGE_ID: "1579339626735476737"
+          APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyU69HVX8UixsHsy5L2g94Pwb_00K7Xb4TArNnTE7vtgIhHllcUdXTVyJj5mbB00PPmgg/exec"
