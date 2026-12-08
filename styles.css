@@ -332,14 +332,6 @@ h1 {
   .schedule-grid { grid-template-columns: 1fr; }
 }
 
-/* LIVE CHAT */
-.chat-card {
-  background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius);
-  box-shadow: var(--shadow); overflow: hidden;
-}
-.chat-frame iframe { display: block; width: 100%; height: 600px; border: 0; background: #313338; }
-.chat-placeholder { padding: 1.6rem 1.4rem; color: var(--muted); text-align: center; }
-
 /* JOIN */
 .join-cta {
   max-width: 640px; margin: 0 auto; text-align: center;
@@ -376,7 +368,6 @@ h1 {
   .brand-mark { font-size: 1.5rem; }
   .nav-links { gap: .7rem; }
   .nav-links a { font-size: .85rem; }
-  .chat-frame iframe { height: 520px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -13,28 +13,7 @@ const CONFIG = {
   serverIp: "157.85.92.249:25368",
   discordInvite: "https://discord.gg/ReNbbhAAQ6",
   statusRefreshMs: 60_000,               // re-check status every 60 seconds
-  // Live chat (WidgetBot). Right-click server icon / channel → Copy ID.
-  discordServerId: "",
-  discordChatChannelId: "",
 };
-
-/* ---------- Live chat embed ---------- */
-(function chat() {
-  const frame = document.getElementById("chat-frame");
-  const placeholder = document.getElementById("chat-placeholder");
-  if (!frame) return;
-  const idOk = (s) => /^\d{15,22}$/.test(s);
-  if (!idOk(CONFIG.discordServerId) || !idOk(CONFIG.discordChatChannelId)) {
-    placeholder.hidden = false;
-    return;
-  }
-  const iframe = document.createElement("iframe");
-  iframe.src = `https://e.widgetbot.io/channels/${CONFIG.discordServerId}/${CONFIG.discordChatChannelId}`;
-  iframe.title = "The Commons Discord chat";
-  iframe.loading = "lazy";
-  iframe.allow = "clipboard-write; fullscreen";
-  frame.appendChild(iframe);
-})();
 
 /* ---------- Apply config to the page ---------- */
 document.getElementById("server-ip").textContent = CONFIG.serverIp;
