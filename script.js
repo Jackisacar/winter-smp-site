@@ -1,44 +1,277 @@
 /* =========================================================
-   POLL SYNC — Google Apps Script web app URL.
-   GET returns { counts: { "<option text>": n } } (Discord + website
-   votes combined); POST takes { changes: [{ option, delta }] }.
-   Leave empty ("") to keep votes local to each visitor's browser.
+   BACKEND — Google Apps Script web app URL (see google-apps-script/Code.gs)
+   GET  -> { ok, counts, config }      poll counts + published site config
+   GET  ?type=announcements            Discord announcements
+   POST { changes: [{ option, delta }] }  website poll votes
+   POST { action: "checkPin" | "saveConfig", pin, config }  admin panel
+   Leave empty ("") to run without a backend (local-only votes, no admin).
    ========================================================= */
 const POLL_API_URL = "https://script.google.com/macros/s/AKfycbyU69HVX8UixsHsy5L2g94Pwb_00K7Xb4TArNnTE7vtgIhHllcUdXTVyJj5mbB00PPmgg/exec";
+const STATUS_REFRESH_MS = 60_000;
 
 /* =========================================================
-   SITE CONFIG — edit these values for your server
+   SITE CONFIG DEFAULTS
+   Everything the admin panel can edit. These match the page's built-in
+   HTML exactly, so a section is only re-drawn when published config
+   differs from these defaults (no flicker on load).
+   Text formatting: "- " bullet, "  - " sub-bullet, **bold**, `code`,
+   [link text](https://…). Other lines are paragraphs.
    ========================================================= */
-const CONFIG = {
-  serverIp: "157.85.92.249:25368",
-  discordInvite: "https://discord.gg/ReNbbhAAQ6",
-  statusRefreshMs: 60_000,               // re-check status every 60 seconds
-};
+const DEFAULT_CONFIG = Object.freeze({
+  version: 1,
+  updatedAt: 0,
+  server: {
+    javaIp: "157.85.92.249:25368",
+    bedrockIp: "TBD",
+    bedrockPort: "TBD",
+    discordInvite: "https://discord.gg/ReNbbhAAQ6",
+    whitelistForm: "https://forms.gle/MU5oBbzp33oU38ku7",
+  },
+  banner: { enabled: false, message: "" },
+  // Times are Central Time wall-clock (America/Chicago)
+  sessions: [
+    { label: "Monday 21", start: "2026-12-21T18:00", end: "2026-12-21T21:00" },
+    { label: "Tuesday 22", start: "2026-12-22T18:00", end: "2026-12-22T21:00" },
+    { label: "Wednesday 23", start: "2026-12-23T18:00", end: "2026-12-23T21:00" },
+  ],
+  countdown: { mode: "auto", message: "" }, // mode: auto | live | custom
+  text: {
+    heroTitle: "The Commons - Winter Edition",
+    heroSubtitle: "Winter break minecraft server for anyone in FHS and Friends",
+    rulesIntro: "",
+    rules: [
+      { title: "No Hacks or Unfair Mods", body: "- Don't use hack clients, X-ray, duping exploits or macros.\n- Banned Mods / Resource Packs (Will be updated):\n  - Freecam\n  - X-ray\n- If you have to ask whether it's allowed, it's probably not." },
+      { title: "No Lag Machines", body: "- Do not build redstone/entity machines or use mods designed to lag the server." },
+      { title: "Be Respectful", body: "- Do not harass other players.\n- No hate speech.\n- Refrain from using or quoting hateful/offensive historical events." },
+      { title: "No Underground Bases", body: "- Your base must have a significant above-ground build. For example, a house with a large basement is allowed, but you can't just dig a hole and hide a giant base underground.\n- You can have things underground as long as a largely visible part of your base is above ground. This mainly encourages people to be social and talk with others." },
+      { title: "No Griefing", body: "- No destroying bases, including griefing and large-scale stealing or destroying gear." },
+      { title: "No Spawnkilling / Killing Ungeared Players", body: "- No killing someone right after they died (regardless of what they died to).\n- Don't kill people with nothing, which mostly falls under the no-spawnkilling rule. However, if a player chooses not to carry gear, this rule does not apply." },
+      { title: "No Combat Logging", body: "- Don't leave the game while being chased or attacked.\n- Never leave the game while actively fighting, running, or hiding. You can leave after three minutes of peace." },
+      { title: "No Alt Accounts", body: "- Don't join with more than one account. If you need to join on Java one day and switch to Bedrock another, let us know." },
+    ],
+    rulesClosing: "Depending on how severe it is, you could be issued a warning and/or kicked from the session if you breach any of these rules.\nThese rules are there to make the server more fun to play on and more sociable. Have fun!",
+    serverInfo: {
+      lifeTitle: "Life System",
+      lifeIntro: "Every player starts with 8 lives. Your name is color coded so everyone can see where you are. Bedrock players can't see the life color; you have to run `/lives get <username>` to see that.",
+      lifeRows: "8-7 Lives | Dark Green | #00aa00 | #2fc22f\n6-5 Lives | Light Green | #55ff55\n4-3 Lives | Yellow | #ffff55\n2 Lives | Orange | #ffaa00\n1 Life | Red | #ff5555",
+      lifeAfter: "- **Permanent Death:** Once you lose all 8 lives, you are placed into Spectator Mode. You are welcome to stick around and watch, but do not leak information (bases, locations, etc.) to players.",
+      killTitle: "Kill Penalty",
+      killBody: "PvP is allowed, but there is a cost to encourage teamwork and keep things friendly:\n- **Heart Loss:** Every player kill removes 1 heart from your max health for your current life (unless in the Chateau or Dungeon—more info below).\n- **Reset on Death:** When you die and go to your next life, your max hearts reset to full.",
+      modsTitle: "Mods Needed",
+      modsBody: "- **Simple Voice Chat:** Adds in-game voice chat (not required, but heavily recommended).",
+    },
+    removed: [
+      { title: "Mount Buffs", body: "Happy Ghasts, horses, and similar mounts are buffed for both speed and health." },
+      { title: "Maces", body: "Maces have been removed from the loot table." },
+      { title: "Netherite", body: "Netherite upgrade templates are unobtainable (gear is still possible to obtain)." },
+      { title: "Enchanting Tables", body: "Enchanting tables can no longer be crafted." },
+      { title: "Villager Trade Nerfs", body: "Villagers can no longer sell emeralds for items; emeralds can only be gathered from mining, looting the chateau, fishing, and Santa. Librarians are heavily nerfed (first trade level does not sell enchanted books)." },
+      { title: "Fishing Buff", body: "To make up for the villager nerf, fishing loot tables have been buffed (higher rates of enchanted books and emeralds)." },
+    ],
+    chateau: [
+      { title: "Location & Restocks", body: "Right near spawn, there's a fairly large chateau that slowly improves. Each day at a random time, you'll get a notification that the chateau and dungeon will be restocked in 15 minutes. When that timer expires, both the chateau and dungeon will be stocked with gear matched to the players' level." },
+      { title: "PvP Area", body: "The chateau is the server's only \"PvP area.\" In this area, you will not lose hearts if you kill anyone, though you will still lose a life if you die." },
+      { title: "Occupying the Chateau", body: "Players may build in and loot the chateau for resources or use it as a base. Keep in mind the chateau and dungeon update every session—builds and storage may be lost. We will try to preserve them, but cannot guarantee it." },
+      { title: "Dungeon", body: "Located directly below the chateau, the dungeon cannot be mined into (it is surrounded by unbreakable blocks) and can only be accessed via the chateau." },
+      { title: "Dungeon Loot & Enchanting Table", body: "The dungeon holds better loot than the chateau, scattered throughout, and gets stronger the deeper you go. At the end is the server's only enchanting table. You cannot place bookshelves to upgrade it—instead, it gradually gains more bookshelves as days pass. Both the table and bookshelves are unbreakable and cannot be taken or destroyed." },
+      { title: "Session Resets & Difficulty", body: "At the start of each session, the dungeon is resupplied, and enemies respawn. The dungeon is meant to be difficult—you will likely die if you are not prepared." },
+    ],
+    gifts: [
+      { title: "Christmas Tree", body: "At spawn, a giant, unbreakable Christmas tree sits surrounded by retextured chests that act as presents." },
+      { title: "Linked Present Chests", body: "- The present chests are per-player and all linked together; any present chest around the tree opens your personal gift inventory, and taking an item out removes it from all of them (just like an Ender Chest).\n- None of the present chests can be broken." },
+      { title: "Christmas Lists", body: "- You can leave a written Christmas list inside your chest, and Santa may leave you items from it depending on whether you've been good or bad (helping players and sharing gear vs. griefing, stealing, or killing people)." },
+      { title: "Mini-Events", body: "Every few days, Santa will host friendly mini-events where players can participate and win small rewards." },
+    ],
+    joinText: "Join our Discord to join, or fill out this form if you don't have Discord.",
+  },
+  poll: {
+    // seed = offline fallback count only; live counts come from the sheet
+    options: [
+      { id: "mon21", label: "Monday 21: (6–9PM)", seed: 7, confirmed: true },
+      { id: "tue22", label: "Tuesday 22: (6–9PM)", seed: 6, confirmed: true },
+      { id: "wed23", label: "Wednesday 23: (6–9PM)", seed: 7, confirmed: true },
+      { id: "sat26", label: "Saturday 26: (6–9PM)", seed: 6, confirmed: false },
+      { id: "sun27", label: "Sunday 27: (6–9PM)", seed: 4, confirmed: false },
+      { id: "mon28", label: "Monday 28: (6–9PM)", seed: 6, confirmed: false },
+      { id: "tue29", label: "Tuesday 29: (6–9PM)", seed: 6, confirmed: false },
+      { id: "wed30", label: "Wednesday 30: (6–9PM)", seed: 4, confirmed: false },
+      { id: "thu31", label: "Thursday 31: (6–9PM)", seed: 6, confirmed: false },
+      { id: "fri01", label: "Friday January 1st: (6–9PM)", seed: 7, confirmed: false },
+    ],
+  },
+});
 
-/* ---------- Apply config to the page ---------- */
-document.getElementById("server-ip").textContent = CONFIG.serverIp;
-document.getElementById("link-discord").href = CONFIG.discordInvite;
+/* =========================================================
+   Helpers
+   ========================================================= */
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const esc = (s) => String(s ?? "")
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const safeUrl = (u) => (/^https?:\/\/[^\s"'<>]+$/i.test(String(u || "").trim()) ? String(u).trim() : "");
+const safeHex = (c) => (/^#[0-9a-f]{3,8}$/i.test(String(c || "").trim()) ? String(c).trim() : "");
+const $ = (id) => document.getElementById(id);
+
+// Fill any missing fields from the defaults (handles old or partial configs)
+function mergeDefaults(def, cfg) {
+  if (Array.isArray(def)) return Array.isArray(cfg) ? cfg : clone(def);
+  if (def && typeof def === "object") {
+    const out = {};
+    const src = cfg && typeof cfg === "object" && !Array.isArray(cfg) ? cfg : {};
+    for (const k of Object.keys(def)) out[k] = mergeDefaults(def[k], src[k]);
+    return out;
+  }
+  return cfg === undefined || cfg === null || typeof cfg !== typeof def ? def : cfg;
+}
+
+/* ---------- Text formatting for editable sections ---------- */
+function inlineFmt(text) {
+  const codes = [];
+  let s = esc(text).replace(/`([^`\n]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
+  s = s
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
+}
+
+// Lines → <p>, "- " → <li>, "  - " → nested <li>
+function blockFmt(text, ulClass = "") {
+  const out = [];
+  let list = null; // [{ html, sub: [] }]
+  const cls = ulClass ? ` class="${ulClass}"` : "";
+  const flush = () => {
+    if (!list) return;
+    out.push(`<ul${cls}>${list.map((li) => `<li>${li.html}${li.sub.length ? `<ul>${li.sub.map((s) => `<li>${s}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ul>`);
+    list = null;
+  };
+  for (const raw of String(text || "").split("\n")) {
+    if (!raw.trim()) { flush(); continue; }
+    let m;
+    if ((m = raw.match(/^(\s{2,}|\t+)[-*]\s+(.*)/)) && list && list.length) {
+      list[list.length - 1].sub.push(inlineFmt(m[2]));
+    } else if ((m = raw.match(/^\s*[-*]\s+(.*)/))) {
+      (list = list || []).push({ html: inlineFmt(m[1]), sub: [] });
+    } else {
+      flush();
+      out.push(`<p>${inlineFmt(raw.trim())}</p>`);
+    }
+  }
+  flush();
+  return out.join("");
+}
+
+/* ---------- Central Time conversion ---------- */
+const TZ = "America/Chicago";
+const tzPartsFmt = new Intl.DateTimeFormat("en-US", {
+  timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+});
+function tzOffsetMs(ms) {
+  const p = Object.fromEntries(tzPartsFmt.formatToParts(ms).map((x) => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000;
+}
+// "2026-12-21T18:00" (Chicago wall clock) → epoch ms
+function chicagoToMs(local) {
+  const m = String(local || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!m) return NaN;
+  const wall = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  let guess = wall - tzOffsetMs(wall);
+  guess = wall - tzOffsetMs(guess);
+  return guess;
+}
+const timeFmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+const dayFmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "long", month: "short", day: "numeric" });
+const tzName = (ms) => (new Intl.DateTimeFormat("en-US", { timeZone: TZ, timeZoneName: "short" })
+  .formatToParts(ms).find((p) => p.type === "timeZoneName") || {}).value || "CT";
+// "6:00–9:00 PM" or "11:00 AM–2:00 PM"
+function timeRange(startMs, endMs) {
+  const a = timeFmt.format(startMs), b = timeFmt.format(endMs);
+  const [at, ap] = a.split(" "), [, bp] = b.split(" ");
+  return ap === bp ? `${at}–${b}` : `${a}–${b}`;
+}
+
+/* =========================================================
+   Site state: defaults → saved browser copy → published config
+   ========================================================= */
+const LOCAL_CONFIG_KEY = "commonsSiteConfig.v1";
+const Site = {
+  defaults: DEFAULT_CONFIG,
+  config: clone(DEFAULT_CONFIG),   // what's live for visitors
+  shown: clone(DEFAULT_CONFIG),    // what's currently drawn (may be an admin preview)
+  previewing: false,
+  hooks: [],
+  onApply(fn) { this.hooks.push(fn); },
+  // Draw a config on the page. Each hook re-draws only what changed.
+  apply(cfg) {
+    const next = mergeDefaults(DEFAULT_CONFIG, clone(cfg || {})); // own copy, so later edits to cfg are seen as changes
+    const prev = this.shown;
+    this.shown = next;
+    for (const fn of this.hooks) {
+      try { fn(next, prev); } catch (err) { console.warn("Config apply failed:", err); }
+    }
+  },
+  // Make a config the live one (and keep a copy in this browser)
+  commit(cfg) {
+    this.config = mergeDefaults(DEFAULT_CONFIG, cfg);
+    try { localStorage.setItem(LOCAL_CONFIG_KEY, JSON.stringify(this.config)); } catch { /* ignore */ }
+    if (!this.previewing) this.apply(this.config);
+  },
+  // Published config from the server: use it if it's newer than ours
+  receive(cfg) {
+    if (!cfg || typeof cfg !== "object") return;
+    if ((Number(cfg.updatedAt) || 0) <= (Number(this.config.updatedAt) || 0)) return;
+    this.commit(cfg);
+  },
+  preview(cfg) { this.previewing = true; this.apply(cfg); },
+  endPreview() { this.previewing = false; this.apply(this.config); },
+};
+window.Commons = { Site, DEFAULT_CONFIG, POLL_API_URL, clone, same, esc, chicagoToMs, timeRange, blockFmt };
+
+/* =========================================================
+   Server, links & banner
+   ========================================================= */
+Site.onApply((cfg, prev) => {
+  const s = cfg.server;
+  $("server-ip").textContent = s.javaIp;
+  $("bedrock-ip").textContent = `Bedrock IP: ${s.bedrockIp}`;
+  $("bedrock-port").textContent = `Bedrock Port: ${s.bedrockPort}`;
+  const discord = safeUrl(s.discordInvite);
+  if (discord) $("link-discord").href = discord;
+  const form = safeUrl(s.whitelistForm);
+  if (form) $("link-form").href = form;
+
+  const banner = $("site-banner");
+  const msg = String(cfg.banner.message || "").trim();
+  banner.hidden = !(cfg.banner.enabled && msg);
+  $("site-banner-text").innerHTML = inlineFmt(msg);
+
+  if (prev && prev.server.javaIp !== s.javaIp) fetchStatus();
+});
 
 /* ---------- Copy IP ---------- */
-const copyBtn = document.getElementById("copy-ip");
+const copyBtn = $("copy-ip");
 const copyText = copyBtn.querySelector(".btn-text");
-const copyFeedback = document.getElementById("copy-feedback");
+const copyFeedback = $("copy-feedback");
 
-async function copyIp() {
+async function copyToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  ta.remove();
+}
+window.Commons.copyToClipboard = copyToClipboard;
+
+copyBtn.addEventListener("click", async () => {
   try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(CONFIG.serverIp);
-    } else {
-      // Fallback for older browsers / non-HTTPS
-      const ta = document.createElement("textarea");
-      ta.value = CONFIG.serverIp;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      ta.remove();
-    }
+    await copyToClipboard(Site.shown.server.javaIp);
     copyBtn.classList.add("copied");
     copyText.textContent = "Copied!";
     copyFeedback.textContent = "Server IP copied to clipboard.";
@@ -50,26 +283,24 @@ async function copyIp() {
     copyBtn.classList.remove("copied");
     copyText.textContent = "Copy IP";
   }, 2000);
-}
-copyBtn.addEventListener("click", copyIp);
+});
 
 /* ---------- Live server status (mcsrvstat.us v3) ---------- */
 const el = {
   dot: document.querySelector(".status-dot"),
-  text: document.getElementById("status-text"),
-  players: document.getElementById("status-players"),
-  version: document.getElementById("status-version"),
-  motd: document.getElementById("status-motd"),
-  updated: document.getElementById("status-updated"),
+  text: $("status-text"),
+  players: $("status-players"),
+  version: $("status-version"),
+  motd: $("status-motd"),
+  updated: $("status-updated"),
 };
+const playerListEl = $("status-player-list");
+const STEVE = "https://mc-heads.net/avatar/MHF_Steve/24";
 
 function setStatus(state, message) {
   el.dot.dataset.state = state;
   el.text.textContent = message;
 }
-
-const playerListEl = document.getElementById("status-player-list");
-const STEVE = "https://mc-heads.net/avatar/MHF_Steve/24";
 
 // players.list items are { name, uuid } in API v3, but accept plain strings too
 function renderPlayers(list) {
@@ -83,7 +314,7 @@ function renderPlayers(list) {
   playerListEl.hidden = names.length === 0;
   for (const name of names) {
     // Bedrock (Floodgate) names start with "." — strip it for the head lookup
-    const clean = name.replace(/^\.+/, "");
+    const cleanName = name.replace(/^\.+/, "");
     const li = document.createElement("li");
     li.className = "player-pill";
     const img = document.createElement("img");
@@ -91,7 +322,7 @@ function renderPlayers(list) {
     img.height = 24;
     img.alt = "";
     img.loading = "lazy";
-    img.src = clean ? `https://mc-heads.net/avatar/${encodeURIComponent(clean)}/24` : STEVE;
+    img.src = cleanName ? `https://mc-heads.net/avatar/${encodeURIComponent(cleanName)}/24` : STEVE;
     img.onerror = () => { img.onerror = null; img.src = STEVE; };
     const label = document.createElement("span");
     label.textContent = name;
@@ -101,14 +332,15 @@ function renderPlayers(list) {
   }
 }
 
+let statusSeq = 0;
 async function fetchStatus() {
+  const seq = ++statusSeq;
+  const ip = Site.shown.server.javaIp;
   try {
-    const res = await fetch(
-      `https://api.mcsrvstat.us/3/${encodeURIComponent(CONFIG.serverIp)}`,
-      { cache: "no-store" }
-    );
+    const res = await fetch(`https://api.mcsrvstat.us/3/${encodeURIComponent(ip)}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    if (seq !== statusSeq) return; // a newer check (e.g. IP changed) is running
 
     if (data.online) {
       const online = data.players?.online ?? 0;
@@ -118,12 +350,8 @@ async function fetchStatus() {
       el.version.textContent = data.version || "—";
       renderPlayers(data.players?.list);
       const motd = data.motd?.clean?.join(" ").trim();
-      if (motd) {
-        el.motd.textContent = `“${motd}”`;
-        el.motd.hidden = false;
-      } else {
-        el.motd.hidden = true;
-      }
+      el.motd.textContent = motd ? `“${motd}”` : "";
+      el.motd.hidden = !motd;
     } else {
       setStatus("offline", "Server is offline");
       el.players.textContent = "0";
@@ -133,6 +361,7 @@ async function fetchStatus() {
     }
     el.updated.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
   } catch (err) {
+    if (seq !== statusSeq) return;
     setStatus("offline", "Status unavailable");
     renderPlayers([]);
     el.updated.textContent = "Couldn't reach the status service. Retrying shortly.";
@@ -140,29 +369,84 @@ async function fetchStatus() {
   }
 }
 
-fetchStatus();
-setInterval(fetchStatus, CONFIG.statusRefreshMs);
+/* =========================================================
+   Page text (only re-drawn when it differs from what's shown)
+   ========================================================= */
+function renderFeatures(container, items) {
+  container.innerHTML = items.map((f) => {
+    let body = blockFmt(f.body, "card-list");
+    const single = body.match(/^<p>([\s\S]*)<\/p>$/);
+    if (single && !single[1].includes("<p>")) body = ` ${single[1]}`;
+    return `<div class="feature"><strong>${esc(f.title)}:</strong>${body}</div>`;
+  }).join("");
+}
 
-/* ---------- Session countdown (Confirmed Dates card) ---------- */
+Site.onApply((cfg, prev) => {
+  const t = cfg.text, p = prev && prev.text;
+  const changed = (k) => !p || !same(t[k], p[k]);
+
+  if (changed("heroTitle")) document.querySelector(".hero h1").textContent = t.heroTitle;
+  if (changed("heroSubtitle")) document.querySelector(".hero .lede").textContent = t.heroSubtitle;
+  if (changed("rulesIntro")) {
+    const intro = $("rules-intro");
+    intro.innerHTML = inlineFmt(t.rulesIntro);
+    intro.hidden = !String(t.rulesIntro || "").trim();
+  }
+  if (changed("rules")) {
+    document.querySelector(".rules-list").innerHTML = t.rules
+      .map((r) => `<li class="rule-card"><h3>${esc(r.title)}</h3>${blockFmt(r.body)}</li>`).join("");
+  }
+  if (changed("rulesClosing")) {
+    document.querySelector(".rules-closing").innerHTML = String(t.rulesClosing || "")
+      .split("\n").filter((l) => l.trim()).map((l) => `<p>${inlineFmt(l.trim())}</p>`).join("");
+  }
+  if (changed("serverInfo")) {
+    const si = t.serverInfo;
+    const rows = String(si.lifeRows || "").split("\n").filter((l) => l.trim()).map((line) => {
+      const [lives = "", name = "", hex = "", textHex = ""] = line.split("|").map((x) => x.trim());
+      const sw = safeHex(hex), tx = safeHex(textHex) || sw;
+      return `<tr><td>${esc(lives)}</td><td>${sw ? `<span class="swatch" style="--c:${sw}"></span>` : ""}<span${tx ? ` style="color:${tx}"` : ""}>${esc(name)}</span></td></tr>`;
+    }).join("");
+    const cards = document.querySelectorAll("#gameplay .card-grid > .card");
+    cards[0].innerHTML = `<div class="card-icon" aria-hidden="true">❤️</div><h4>${esc(si.lifeTitle)}</h4>${blockFmt(si.lifeIntro, "card-list")}
+      <table class="lives-table"><thead><tr><th scope="col">Lives Remaining</th><th scope="col">Name Color</th></tr></thead><tbody>${rows}</tbody></table>${blockFmt(si.lifeAfter, "card-list")}`;
+    cards[1].innerHTML = `<div class="card-icon" aria-hidden="true">⚔️</div><h4>${esc(si.killTitle)}</h4>${blockFmt(si.killBody, "card-list")}`;
+    cards[2].innerHTML = `<div class="card-icon" aria-hidden="true">🎙️</div><h4>${esc(si.modsTitle)}</h4>${blockFmt(si.modsBody, "card-list")}`;
+  }
+  const grids = document.querySelectorAll("#gameplay .feature-grid");
+  if (changed("removed")) renderFeatures(grids[0], t.removed);
+  if (changed("chateau")) renderFeatures(grids[1], t.chateau);
+  if (changed("gifts")) renderFeatures(grids[2], t.gifts);
+  if (changed("joinText")) document.querySelector(".join-text").textContent = t.joinText;
+});
+
+/* =========================================================
+   Session countdown (Confirmed Dates card)
+   ========================================================= */
 (function sessionCountdown() {
-  const banner = document.getElementById("session-banner");
-  const label = document.getElementById("session-label");
-  const countdown = document.getElementById("session-countdown");
+  const banner = $("session-banner");
+  const label = $("session-label");
+  const countdown = $("session-countdown");
+  const badgeList = document.querySelector(".date-badges");
   if (!banner) return;
 
-  // Sessions come from the badges' data-start / data-end (Central Time offsets)
-  const badges = [...document.querySelectorAll(".date-badge[data-start]")];
-  const sessions = badges
-    .map((el) => ({ el, start: Date.parse(el.dataset.start), end: Date.parse(el.dataset.end) }))
-    .filter((s) => !isNaN(s.start) && !isNaN(s.end))
-    .sort((a, b) => a.start - b.start);
+  let sessions = [];
 
-  const TZ = "America/Chicago";
-  const dayFmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "long", month: "short", day: "numeric" });
-  const timeFmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
-  // CST in winter, CDT in summer
-  const tzName = (ms) => (new Intl.DateTimeFormat("en-US", { timeZone: TZ, timeZoneName: "short" })
-    .formatToParts(ms).find((p) => p.type === "timeZoneName") || {}).value || "CT";
+  // Re-draw badges only when the session list changed
+  Site.onApply((cfg, prev) => {
+    const list = cfg.sessions
+      .map((s) => ({ ...s, startMs: chicagoToMs(s.start), endMs: chicagoToMs(s.end) }))
+      .filter((s) => !isNaN(s.startMs) && !isNaN(s.endMs) && s.endMs > s.startMs)
+      .sort((a, b) => a.startMs - b.startMs);
+    if (!prev || !same(cfg.sessions, prev.sessions) || !sessions.length) {
+      if (prev && !same(cfg.sessions, prev.sessions)) {
+        badgeList.innerHTML = list.map((s) => `<li class="date-badge"><span class="date-day">${esc(s.label)}</span><span class="date-time">${esc(timeRange(s.startMs, s.endMs))}</span></li>`).join("");
+      }
+      const els = [...badgeList.querySelectorAll(".date-badge")];
+      sessions = list.map((s, i) => ({ ...s, el: els[i] || null }));
+    }
+    tick();
+  });
 
   function duration(ms) {
     const total = Math.max(0, Math.floor(ms / 1000));
@@ -173,41 +457,54 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
     return `${d}d ${h}h ${m}m ${s}s`;
   }
 
-  let lastState = "";
   function tick() {
+    const { mode, message } = Site.shown.countdown;
     const now = Date.now();
-    const live = sessions.find((s) => now >= s.start && now < s.end);
-    const next = live ? null : sessions.find((s) => now < s.start);
-    const state = live ? "live" : next ? "next" : "done";
+    let live = null, next = null, state;
+
+    if (mode === "live") state = "live";
+    else if (mode === "custom") state = "custom";
+    else {
+      live = sessions.find((s) => now >= s.startMs && now < s.endMs) || null;
+      next = live ? null : sessions.find((s) => now < s.startMs) || null;
+      state = live ? "live" : next ? "next" : "done";
+    }
 
     for (const s of sessions) {
+      if (!s.el) continue;
       s.el.classList.toggle("is-live", s === live);
       s.el.classList.toggle("is-next", s === next);
     }
-    if (state !== lastState) { banner.dataset.state = state; lastState = state; }
+    if (banner.dataset.state !== state) banner.dataset.state = state;
 
-    if (live) {
+    if (state === "live") {
       label.textContent = "Session is LIVE Now";
-      countdown.textContent = `Until ${timeFmt.format(live.end)} ${tzName(live.end)} · ends in ${duration(live.end - now).replace(/^0d /, "")}`;
+      countdown.textContent = live
+        ? `Until ${timeFmt.format(live.endMs)} ${tzName(live.endMs)} · ends in ${duration(live.endMs - now).replace(/^0d /, "")}`
+        : "";
+    } else if (state === "custom") {
+      label.textContent = String(message || "").trim() || "Stay tuned — check Discord!";
+      countdown.textContent = "";
     } else if (next) {
-      label.textContent = `Next Session: ${dayFmt.format(next.start)} at ${timeFmt.format(next.start)} ${tzName(next.start)}`;
-      countdown.textContent = duration(next.start - now);
+      label.textContent = `Next Session: ${dayFmt.format(next.startMs)} at ${timeFmt.format(next.startMs)} ${tzName(next.startMs)}`;
+      countdown.textContent = duration(next.startMs - now);
     } else {
       label.textContent = "More session dates coming soon — check Discord!";
       countdown.textContent = "";
     }
   }
 
-  tick();
   // Line up with the start of each second so the counter ticks smoothly
   setTimeout(() => { tick(); setInterval(tick, 1000); }, 1000 - (Date.now() % 1000));
 })();
 
-/* ---------- Discord announcements ---------- */
+/* =========================================================
+   Discord announcements
+   ========================================================= */
 (function announcements() {
-  const list = document.getElementById("news-list");
-  const empty = document.getElementById("news-empty");
-  const status = document.getElementById("news-status");
+  const list = $("news-list");
+  const empty = $("news-empty");
+  const status = $("news-status");
   if (!list) return;
 
   if (!POLL_API_URL) {
@@ -215,10 +512,6 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
     empty.hidden = false;
     return;
   }
-
-  const esc = (s) => String(s)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
   // Small, safe subset of Discord markdown. Text is escaped first, so only
   // the tags added here can appear in the output.
@@ -323,22 +616,10 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
   setInterval(load, 120_000);
 })();
 
-/* ---------- Session poll ---------- */
+/* =========================================================
+   Session poll
+   ========================================================= */
 (function poll() {
-  // Seed counts are ONLY an offline fallback. When the live fetch works,
-  // the sheet's totals (Discord votes + website votes) are used as-is.
-  const OPTIONS = [
-    { id: "mon21", label: "Monday 21: (6–9PM)",            seed: 7, confirmed: true },
-    { id: "tue22", label: "Tuesday 22: (6–9PM)",           seed: 6, confirmed: true },
-    { id: "wed23", label: "Wednesday 23: (6–9PM)",         seed: 7, confirmed: true },
-    { id: "sat26", label: "Saturday 26: (6–9PM)",          seed: 6 },
-    { id: "sun27", label: "Sunday 27: (6–9PM)",            seed: 4 },
-    { id: "mon28", label: "Monday 28: (6–9PM)",            seed: 6 },
-    { id: "tue29", label: "Tuesday 29: (6–9PM)",           seed: 6 },
-    { id: "wed30", label: "Wednesday 30: (6–9PM)",         seed: 4 },
-    { id: "thu31", label: "Thursday 31: (6–9PM)",          seed: 6 },
-    { id: "fri01", label: "Friday January 1st: (6–9PM)",   seed: 7 },
-  ];
   const KEY = "commonsPoll.v2";
   const OLD_KEY = "commonsPoll.v1";
 
@@ -346,19 +627,22 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
   // and the row id all match the same row.
   const norm = (s) => String(s)
     .toLowerCase()
-    .replace(/[‐-―−]/g, "-") // en/em dashes, minus → hyphen
-    .replace(/[^a-z0-9]/g, "");            // drop spaces, punctuation, hyphens
-  const LOOKUP = new Map();
-  for (const o of OPTIONS) { LOOKUP.set(norm(o.label), o.id); LOOKUP.set(norm(o.id), o.id); }
-  const VALID = new Set(OPTIONS.map((o) => o.id));
-  const byId = Object.fromEntries(OPTIONS.map((o) => [o.id, o]));
+    .replace(/[‐-―−]/g, "-")
+    .replace(/[^a-z0-9]/g, "");
 
-  const list = document.getElementById("poll-options");
-  const totalEl = document.getElementById("poll-total");
-  const liveEl = document.getElementById("poll-live");
-  const syncEl = document.getElementById("poll-sync");
-  const removeBtn = document.getElementById("poll-remove");
+  const list = $("poll-options");
+  const totalEl = $("poll-total");
+  const liveEl = $("poll-live");
+  const syncEl = $("poll-sync");
+  const removeBtn = $("poll-remove");
   if (!list) return;
+
+  let OPTIONS = [];
+  let LOOKUP = new Map();
+  let byId = {};
+  let rows = {};
+  let rawCounts = null; // last counts from the sheet, keyed by option text
+  let live = null;      // rawCounts mapped onto the current rows
 
   // --- persisted state ---
   // selected: this visitor's current choices
@@ -367,11 +651,10 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
     try { return JSON.parse(localStorage.getItem(key)) || null; } catch { return null; }
   }
   const saved = readJSON(KEY);
-  const old = saved ? null : readJSON(OLD_KEY); // carry over choices from the previous backend
-  const clean = (arr) => new Set((arr || []).filter((id) => VALID.has(id)));
+  const old = saved ? null : readJSON(OLD_KEY);
   const state = {
-    selected: clean(saved ? saved.selected : old && old.selected),
-    synced: clean(saved && saved.synced), // old backend's votes aren't in the new sheet
+    selected: new Set((saved ? saved.selected : old && old.selected) || []),
+    synced: new Set((saved && saved.synced) || []),
   };
 
   function save() {
@@ -381,8 +664,6 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
     } catch { /* storage unavailable: vote lasts for this visit only */ }
   }
 
-  let live = null; // { id: count } from the sheet, or null when offline
-
   // Map the sheet's option keys onto our rows (summing any duplicates,
   // e.g. one key with "-" and one with "–").
   function mapCounts(raw) {
@@ -390,43 +671,55 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
     for (const [key, n] of Object.entries(raw || {})) {
       const id = LOOKUP.get(norm(key));
       if (id) out[id] += Number(n) || 0;
-      else console.warn("Poll: unmatched option from sheet:", key);
     }
     return out;
   }
 
   function countFor(o) {
     const mine = state.selected.has(o.id) ? 1 : 0;
-    if (!live) return o.seed + mine; // offline fallback
+    if (!live) return (Number(o.seed) || 0) + mine; // offline fallback
     const recorded = state.synced.has(o.id) ? 1 : 0;
-    return Math.max(0, live[o.id] - recorded + mine);
+    return Math.max(0, (live[o.id] || 0) - recorded + mine);
   }
 
-  // --- build rows ---
   const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#04121f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
-  const rows = {};
-  for (const o of OPTIONS) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "poll-option";
-    btn.setAttribute("role", "checkbox");
-    btn.dataset.id = o.id;
-    btn.innerHTML = `
-      <span class="poll-fill"></span>
-      <span class="poll-check">${CHECK}</span>
-      <span class="poll-label"><span class="poll-text"></span>${o.confirmed ? '<span class="poll-badge">Confirmed</span>' : ""}</span>
-      <span class="poll-stats"><span class="poll-count"></span><span class="poll-pct"></span></span>`;
-    // keep the "(6–9PM)" part from breaking across lines
-    const textEl = btn.querySelector(".poll-text");
-    const cut = o.label.lastIndexOf(" (");
-    textEl.append(o.label.slice(0, cut + 1));
-    const time = document.createElement("span");
-    time.className = "nowrap";
-    time.textContent = o.label.slice(cut + 1);
-    textEl.append(time);
-    btn.addEventListener("click", () => toggle(o.id));
-    list.appendChild(btn);
-    rows[o.id] = btn;
+
+  function build(options) {
+    OPTIONS = options.filter((o) => o && o.id && o.label);
+    LOOKUP = new Map();
+    for (const o of OPTIONS) { LOOKUP.set(norm(o.label), o.id); LOOKUP.set(norm(o.id), o.id); }
+    byId = Object.fromEntries(OPTIONS.map((o) => [o.id, o]));
+    list.replaceChildren();
+    rows = {};
+    for (const o of OPTIONS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "poll-option";
+      btn.setAttribute("role", "checkbox");
+      btn.dataset.id = o.id;
+      btn.innerHTML = `
+        <span class="poll-fill"></span>
+        <span class="poll-check">${CHECK}</span>
+        <span class="poll-label"><span class="poll-text"></span>${o.confirmed ? '<span class="poll-badge">Confirmed</span>' : ""}</span>
+        <span class="poll-stats"><span class="poll-count"></span><span class="poll-pct"></span></span>`;
+      // keep the "(6–9PM)" part from breaking across lines
+      const textEl = btn.querySelector(".poll-text");
+      const cut = o.label.lastIndexOf(" (");
+      if (cut > 0) {
+        textEl.append(o.label.slice(0, cut + 1));
+        const time = document.createElement("span");
+        time.className = "nowrap";
+        time.textContent = o.label.slice(cut + 1);
+        textEl.append(time);
+      } else {
+        textEl.textContent = o.label;
+      }
+      btn.addEventListener("click", () => toggle(o.id));
+      list.appendChild(btn);
+      rows[o.id] = btn;
+    }
+    if (rawCounts) live = mapCounts(rawCounts);
+    render();
   }
 
   function render() {
@@ -444,22 +737,21 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
     });
     totalEl.textContent = `${total} vote${total === 1 ? "" : "s"}`;
     liveEl.hidden = !live;
-    removeBtn.disabled = state.selected.size === 0;
+    removeBtn.disabled = ![...state.selected].some((id) => byId[id]);
   }
 
   function setSync(msg) { syncEl.textContent = msg; }
 
-  // --- server sync ---
-  // GET  POLL_API_URL                         -> { ok, counts: { "<option>": n } }
-  // POST POLL_API_URL { changes: [{option, delta}] } -> { ok, counts }
   async function fetchCounts() {
     if (!POLL_API_URL) return false;
     try {
       const res = await fetch(POLL_API_URL, { cache: "no-store" });
       const data = await res.json();
       if (!data || typeof data.counts !== "object") throw new Error("No counts in response");
-      live = mapCounts(data.counts);
+      rawCounts = data.counts;
+      live = mapCounts(rawCounts);
       render();
+      if (data.config) Site.receive(data.config);
       return true;
     } catch (err) {
       console.warn("Poll fetch failed:", err);
@@ -469,10 +761,11 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
   }
 
   // Changes the sheet hasn't recorded yet: +1 for new picks, -1 for removed ones.
+  // Each change carries its option text, so removed options can still be undone.
   function pendingChanges() {
     const changes = [];
-    for (const id of state.selected) if (!state.synced.has(id)) changes.push({ id, delta: 1 });
-    for (const id of state.synced) if (!state.selected.has(id)) changes.push({ id, delta: -1 });
+    for (const id of state.selected) if (!state.synced.has(id) && byId[id]) changes.push({ id, delta: 1 });
+    for (const id of state.synced) if (!state.selected.has(id) && byId[id]) changes.push({ id, delta: -1 });
     return changes;
   }
 
@@ -499,11 +792,11 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
       });
       const data = await res.json().catch(() => null);
       if (data && data.ok === false) throw new Error(data.error || "Server rejected the vote");
-      // The sheet now has these changes recorded
       for (const c of changes) c.delta > 0 ? state.synced.add(c.id) : state.synced.delete(c.id);
       save();
       if (data && typeof data.counts === "object") {
-        live = mapCounts(data.counts);
+        rawCounts = data.counts;
+        live = mapCounts(rawCounts);
         render();
       } else {
         await fetchCounts();
@@ -527,30 +820,72 @@ setInterval(fetchStatus, CONFIG.statusRefreshMs);
   }
 
   removeBtn.addEventListener("click", () => {
-    state.selected.clear();
+    for (const id of [...state.selected]) if (byId[id]) state.selected.delete(id);
     save();
     render();
     if (POLL_API_URL) queuePost();
     else setSync("");
   });
 
-  save();
-  render();
-  if (POLL_API_URL) {
-    fetchCounts().then((ok) => { if (ok && pendingChanges().length) queuePost(); });
-    setInterval(async () => {
-      const ok = await fetchCounts();
-      if (ok && pendingChanges().length) queuePost(); // retry an earlier failed post
-    }, 60_000);
-  } else if (state.selected.size) {
-    setSync("Your vote is saved on this device");
-  }
+  // Rebuild rows when the poll options change
+  Site.onApply((cfg, prev) => {
+    if (!prev || !same(cfg.poll.options, prev.poll.options) || !OPTIONS.length) build(cfg.poll.options);
+  });
+
+  // For the admin panel
+  window.Commons.poll = {
+    counts: () => OPTIONS.map((o) => ({ id: o.id, label: o.label, count: countFor(o), live: !!live })),
+    clearLocal() {
+      state.selected.clear();
+      state.synced.clear();
+      try { localStorage.removeItem(KEY); localStorage.removeItem(OLD_KEY); } catch { /* ignore */ }
+      render();
+      setSync("Local vote lock cleared");
+    },
+    refresh: fetchCounts,
+  };
+
+  window.Commons.startPoll = () => {
+    save();
+    if (POLL_API_URL) {
+      fetchCounts().then((ok) => { if (ok && pendingChanges().length) queuePost(); });
+      setInterval(async () => {
+        const ok = await fetchCounts();
+        if (ok && pendingChanges().length) queuePost(); // retry an earlier failed post
+      }, 60_000);
+    } else if (state.selected.size) {
+      setSync("Your vote is saved on this device");
+    }
+  };
 })();
 
-/* ---------- Snowfall ---------- */
+/* =========================================================
+   Start up
+   ========================================================= */
+(function start() {
+  // A newer copy saved in this browser (e.g. the admin's own last save)
+  try {
+    const local = JSON.parse(localStorage.getItem(LOCAL_CONFIG_KEY));
+    if (local && typeof local === "object") Site.config = mergeDefaults(DEFAULT_CONFIG, local);
+  } catch { /* ignore */ }
+
+  // First draw: the page's HTML already shows the defaults, so pass them as
+  // "previous" and only sections that differ get re-drawn.
+  const first = Site.config;
+  Site.shown = clone(DEFAULT_CONFIG);
+  Site.apply(first);
+
+  fetchStatus();
+  setInterval(fetchStatus, STATUS_REFRESH_MS);
+  window.Commons.startPoll(); // its first GET also brings the published config
+})();
+
+/* =========================================================
+   Snowfall
+   ========================================================= */
 (function snow() {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const canvas = document.getElementById("snow");
+  const canvas = $("snow");
   if (reduce || !canvas) return;
   const ctx = canvas.getContext("2d");
   let w, h, flakes;

@@ -5,15 +5,19 @@
  *   "Discord Counts" — poll counts, written by the GitHub Action
  *   "Website Votes"  — one +1/-1 row per website vote change
  *   "Announcements"  — latest Discord announcements, written by the GitHub Action
+ *   "SiteConfig"     — the admin panel's published site settings (JSON in A1)
  *
  * Script property needed (Project Settings → Script Properties):
  *   SYNC_SECRET — the same value as the SYNC_SECRET GitHub secret
+ *   ADMIN_PIN   — the admin panel PIN (kept here only, never in the website code)
  *
- * GET                       -> { ok, counts: { "<option>": discord + website } }
+ * GET                       -> { ok, counts: { "<option>": discord + website }, config }
  * GET ?type=announcements   -> { ok, announcements: [{ id, time, author, content, images }] }
  * POST { changes: [{ option, delta }] }                  (website votes)
  * POST { action: "discord", secret, counts: {...} }      (GitHub Action)
  * POST { action: "announcements", secret, items: [...] } (GitHub Action)
+ * POST { action: "checkPin", pin }                       (admin panel login)
+ * POST { action: "saveConfig", pin, config }             (admin panel publish)
  */
 
 const DISCORD_SHEET = "Discord Counts";
@@ -99,13 +103,63 @@ function getAnnouncements() {
   return out;
 }
 
+/* ---------- Admin: site config ---------- */
+
+const CONFIG_SHEET = "SiteConfig";
+const MAX_CONFIG_CHARS = 45000; // a Sheets cell holds 50,000
+const MAX_PIN_FAILS = 5;
+const LOCKOUT_SECONDS = 15 * 60;
+
+function getSiteConfig() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG_SHEET);
+  if (!sh) return null;
+  const raw = String(sh.getRange("A1").getValue() || "");
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (err) { return null; }
+}
+
+// Checks the admin PIN with a lockout after repeated wrong guesses.
+// Returns an error response, or null if the PIN is right.
+function checkPin_(body) {
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get("adminPinFails")) || 0;
+  if (fails >= MAX_PIN_FAILS) {
+    return json_({ ok: false, error: "locked", message: "Too many wrong PINs. Try again in 15 minutes." });
+  }
+  const pin = String(PropertiesService.getScriptProperties().getProperty("ADMIN_PIN") || "").trim();
+  if (!pin) return json_({ ok: false, error: "not_configured", message: "ADMIN_PIN is not set in Script Properties." });
+  if (String(body.pin || "").trim() === pin) {
+    cache.remove("adminPinFails");
+    return null;
+  }
+  cache.put("adminPinFails", String(fails + 1), LOCKOUT_SECONDS);
+  const left = MAX_PIN_FAILS - fails - 1;
+  return json_({
+    ok: false,
+    error: left > 0 ? "bad_pin" : "locked",
+    message: left > 0 ? "Wrong PIN. " + left + " tr" + (left === 1 ? "y" : "ies") + " left." : "Too many wrong PINs. Try again in 15 minutes.",
+  });
+}
+
+function saveSiteConfig_(config) {
+  if (!config || typeof config !== "object" || Array.isArray(config)) throw new Error("Config must be an object");
+  config.updatedAt = Date.now();
+  const raw = JSON.stringify(config);
+  if (raw.length > MAX_CONFIG_CHARS) throw new Error("Config is too large (" + raw.length + " characters)");
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(CONFIG_SHEET) || ss.insertSheet(CONFIG_SHEET);
+  sh.getRange("A1").setNumberFormat("@").setValue(raw);
+  sh.getRange("A2").setValue("Last published " + new Date().toISOString() + " — edit through the website's Admin panel");
+  return config;
+}
+
 /* ---------- Web app ---------- */
 
 function doGet(e) {
   if (e && e.parameter && e.parameter.type === "announcements") {
     return json_({ ok: true, announcements: getAnnouncements() });
   }
-  return json_({ ok: true, counts: getCombinedCounts() });
+  return json_({ ok: true, counts: getCombinedCounts(), config: getSiteConfig() });
 }
 
 function doPost(e) {
@@ -113,6 +167,20 @@ function doPost(e) {
   lock.waitLock(10000);
   try {
     const body = JSON.parse((e.postData && e.postData.contents) || "{}");
+
+    // Admin panel
+    if (body.action === "checkPin") {
+      return checkPin_(body) || json_({ ok: true });
+    }
+    if (body.action === "saveConfig") {
+      const denied = checkPin_(body);
+      if (denied) return denied;
+      try {
+        return json_({ ok: true, config: saveSiteConfig_(body.config) });
+      } catch (err) {
+        return json_({ ok: false, error: "invalid_config", message: String(err.message || err) });
+      }
+    }
 
     // Discord poll counts from the GitHub Action
     if (body.action === "discord") {
