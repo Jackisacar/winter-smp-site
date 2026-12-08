@@ -170,7 +170,7 @@ function doPost(e) {
 
     // Admin panel
     if (body.action === "checkPin") {
-      return checkPin_(body) || json_({ ok: true });
+      return checkPin_(body) || json_({ ok: true, admin: true });
     }
     if (body.action === "saveConfig") {
       const denied = checkPin_(body);

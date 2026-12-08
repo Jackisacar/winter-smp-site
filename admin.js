@@ -66,7 +66,9 @@
     pinMsg.textContent = "Checking…";
     try {
       const data = await api({ action: "checkPin", pin });
-      if (data && data.ok) {
+      if (data && data.ok && !data.admin) {
+        pinMsg.textContent = "The Apps Script backend is out of date. Paste the new Code.gs into Apps Script and deploy a New version.";
+      } else if (data && data.ok) {
         setPin(pin);
         pinDialog.close();
         openPanel();
@@ -445,6 +447,7 @@
     setStatus("Publishing…");
     try {
       const data = await api({ action: "saveConfig", pin, config: stripMeta(draft) });
+      if (data && data.ok && !data.config) throw new Error("The Apps Script backend is out of date. Paste the new Code.gs into Apps Script and deploy a New version.");
       if (!data || !data.ok || !data.config) {
         if (data && (data.error === "bad_pin" || data.error === "locked")) setPin("");
         throw new Error((data && data.message) || (data && data.error) || "The server didn't accept the config.");
