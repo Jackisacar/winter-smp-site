@@ -35,6 +35,6 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
-          ANNOUNCEMENTS_CHANNEL_ID: ""   # paste the announcements channel ID here
+          ANNOUNCEMENTS_CHANNEL_ID: "1577521959829512222"
           ANNOUNCEMENTS_LIMIT: "10"
           APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyU69HVX8UixsHsy5L2g94Pwb_00K7Xb4TArNnTE7vtgIhHllcUdXTVyJj5mbB00PPmgg/exec"
