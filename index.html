@@ -6,7 +6,8 @@
   <title>The Commons - Winter Edition</title>
   <meta name="description" content="Winter break minecraft server for anyone in FHS and Friends">
   <meta name="theme-color" content="#0b1220">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -15,7 +16,7 @@
   <header class="nav">
     <div class="container nav-inner">
       <a href="#top" class="brand">
-        <span class="brand-mark" aria-hidden="true">❄</span>
+        <img class="brand-logo" src="logo.png" width="34" height="34" alt="" aria-hidden="true">
         <span>The Commons - Winter Edition</span>
       </a>
       <nav aria-label="Primary">
@@ -66,6 +67,7 @@
               <span class="meta-value" id="status-version">—</span>
             </div>
           </div>
+          <ul class="player-list" id="status-player-list" aria-label="Players online" hidden></ul>
           <p class="status-motd" id="status-motd" hidden></p>
           <p class="status-updated" id="status-updated"></p>
         </div>
@@ -262,10 +264,17 @@
         <div class="schedule-grid">
           <div class="card confirmed-card">
             <h3 class="confirmed-title">Confirmed Dates &amp; Times</h3>
+            <div class="session-banner" id="session-banner">
+              <span class="session-dot" aria-hidden="true"></span>
+              <div class="session-text">
+                <span class="session-label" id="session-label" aria-live="polite">Loading schedule…</span>
+                <span class="session-countdown" id="session-countdown"></span>
+              </div>
+            </div>
             <ul class="date-badges">
-              <li class="date-badge"><span class="date-day">Monday 21</span><span class="date-time">6:00–9:00 PM</span></li>
-              <li class="date-badge"><span class="date-day">Tuesday 22</span><span class="date-time">6:00–9:00 PM</span></li>
-              <li class="date-badge"><span class="date-day">Wednesday 23</span><span class="date-time">6:00–9:00 PM</span></li>
+              <li class="date-badge" data-start="2026-12-21T18:00:00-06:00" data-end="2026-12-21T21:00:00-06:00"><span class="date-day">Monday 21</span><span class="date-time">6:00–9:00 PM</span></li>
+              <li class="date-badge" data-start="2026-12-22T18:00:00-06:00" data-end="2026-12-22T21:00:00-06:00"><span class="date-day">Tuesday 22</span><span class="date-time">6:00–9:00 PM</span></li>
+              <li class="date-badge" data-start="2026-12-23T18:00:00-06:00" data-end="2026-12-23T21:00:00-06:00"><span class="date-day">Wednesday 23</span><span class="date-time">6:00–9:00 PM</span></li>
             </ul>
           </div>
 

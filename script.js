@@ -68,6 +68,39 @@ function setStatus(state, message) {
   el.text.textContent = message;
 }
 
+const playerListEl = document.getElementById("status-player-list");
+const STEVE = "https://mc-heads.net/avatar/MHF_Steve/24";
+
+// players.list items are { name, uuid } in API v3, but accept plain strings too
+function renderPlayers(list) {
+  const names = (Array.isArray(list) ? list : [])
+    .map((p) => (typeof p === "string" ? p : p && p.name))
+    .filter((n) => typeof n === "string" && n.trim())
+    .map((n) => n.trim())
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+
+  playerListEl.replaceChildren();
+  playerListEl.hidden = names.length === 0;
+  for (const name of names) {
+    // Bedrock (Floodgate) names start with "." — strip it for the head lookup
+    const clean = name.replace(/^\.+/, "");
+    const li = document.createElement("li");
+    li.className = "player-pill";
+    const img = document.createElement("img");
+    img.width = 24;
+    img.height = 24;
+    img.alt = "";
+    img.loading = "lazy";
+    img.src = clean ? `https://mc-heads.net/avatar/${encodeURIComponent(clean)}/24` : STEVE;
+    img.onerror = () => { img.onerror = null; img.src = STEVE; };
+    const label = document.createElement("span");
+    label.textContent = name;
+    label.title = name;
+    li.append(img, label);
+    playerListEl.appendChild(li);
+  }
+}
+
 async function fetchStatus() {
   try {
     const res = await fetch(
@@ -83,6 +116,7 @@ async function fetchStatus() {
       setStatus("online", "Server is online");
       el.players.textContent = `${online} / ${max}`;
       el.version.textContent = data.version || "—";
+      renderPlayers(data.players?.list);
       const motd = data.motd?.clean?.join(" ").trim();
       if (motd) {
         el.motd.textContent = `“${motd}”`;
@@ -95,10 +129,12 @@ async function fetchStatus() {
       el.players.textContent = "0";
       el.version.textContent = "—";
       el.motd.hidden = true;
+      renderPlayers([]);
     }
     el.updated.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
   } catch (err) {
     setStatus("offline", "Status unavailable");
+    renderPlayers([]);
     el.updated.textContent = "Couldn't reach the status service. Retrying shortly.";
     console.warn("Status check failed:", err);
   }
@@ -106,6 +142,66 @@ async function fetchStatus() {
 
 fetchStatus();
 setInterval(fetchStatus, CONFIG.statusRefreshMs);
+
+/* ---------- Session countdown (Confirmed Dates card) ---------- */
+(function sessionCountdown() {
+  const banner = document.getElementById("session-banner");
+  const label = document.getElementById("session-label");
+  const countdown = document.getElementById("session-countdown");
+  if (!banner) return;
+
+  // Sessions come from the badges' data-start / data-end (Central Time offsets)
+  const badges = [...document.querySelectorAll(".date-badge[data-start]")];
+  const sessions = badges
+    .map((el) => ({ el, start: Date.parse(el.dataset.start), end: Date.parse(el.dataset.end) }))
+    .filter((s) => !isNaN(s.start) && !isNaN(s.end))
+    .sort((a, b) => a.start - b.start);
+
+  const TZ = "America/Chicago";
+  const dayFmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "long", month: "short", day: "numeric" });
+  const timeFmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+  // CST in winter, CDT in summer
+  const tzName = (ms) => (new Intl.DateTimeFormat("en-US", { timeZone: TZ, timeZoneName: "short" })
+    .formatToParts(ms).find((p) => p.type === "timeZoneName") || {}).value || "CT";
+
+  function duration(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const d = Math.floor(total / 86400);
+    const h = Math.floor((total % 86400) / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    return `${d}d ${h}h ${m}m ${s}s`;
+  }
+
+  let lastState = "";
+  function tick() {
+    const now = Date.now();
+    const live = sessions.find((s) => now >= s.start && now < s.end);
+    const next = live ? null : sessions.find((s) => now < s.start);
+    const state = live ? "live" : next ? "next" : "done";
+
+    for (const s of sessions) {
+      s.el.classList.toggle("is-live", s === live);
+      s.el.classList.toggle("is-next", s === next);
+    }
+    if (state !== lastState) { banner.dataset.state = state; lastState = state; }
+
+    if (live) {
+      label.textContent = "Session is LIVE Now";
+      countdown.textContent = `Until ${timeFmt.format(live.end)} ${tzName(live.end)} · ends in ${duration(live.end - now).replace(/^0d /, "")}`;
+    } else if (next) {
+      label.textContent = `Next Session: ${dayFmt.format(next.start)} at ${timeFmt.format(next.start)} ${tzName(next.start)}`;
+      countdown.textContent = duration(next.start - now);
+    } else {
+      label.textContent = "More session dates coming soon — check Discord!";
+      countdown.textContent = "";
+    }
+  }
+
+  tick();
+  // Line up with the start of each second so the counter ticks smoothly
+  setTimeout(() => { tick(); setInterval(tick, 1000); }, 1000 - (Date.now() % 1000));
+})();
 
 /* ---------- Discord announcements ---------- */
 (function announcements() {

@@ -67,7 +67,10 @@ a:hover { color: var(--frost); }
 }
 .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; }
 .brand { display: flex; align-items: center; gap: .55rem; font-weight: 700; color: var(--text); letter-spacing: .01em; }
-.brand-mark { color: var(--ice); font-size: 1.3rem; }
+.brand-logo {
+  width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+  border: 1px solid var(--border); box-shadow: 0 0 12px rgba(94, 194, 255, .15);
+}
 .nav-links { display: flex; gap: 1.5rem; list-style: none; }
 .nav-links a { color: var(--muted); font-weight: 500; font-size: .95rem; }
 .nav-links a:hover { color: var(--text); }
@@ -125,6 +128,19 @@ h1 {
 .status-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: .9rem; }
 .meta-label { display: block; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; }
 .meta-value { font-size: 1.15rem; font-weight: 600; }
+.player-list { list-style: none; display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .9rem; }
+.player-list[hidden] { display: none; }
+.player-pill {
+  display: inline-flex; align-items: center; gap: .45rem; max-width: 100%;
+  padding: .22rem .65rem .22rem .25rem; border-radius: 999px;
+  background: rgba(11, 18, 32, .6); border: 1px solid var(--border);
+  font-size: .85rem; font-weight: 600; color: var(--text);
+}
+.player-pill img {
+  width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0;
+  image-rendering: pixelated; background: rgba(148, 197, 255, .1);
+}
+.player-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .status-motd { margin-top: .8rem; color: var(--muted); font-size: .9rem; font-style: italic; }
 .status-updated { margin-top: .6rem; color: var(--muted); font-size: .75rem; }
 
@@ -260,6 +276,47 @@ h1 {
   border: 1px solid rgba(143, 211, 255, .35);
   box-shadow: 0 0 18px rgba(94, 194, 255, .08);
 }
+.date-badge { position: relative; transition: border-color .3s ease, box-shadow .3s ease, background .3s ease; }
+.date-badge.is-next {
+  border-color: var(--ice-strong);
+  box-shadow: 0 0 0 1px rgba(94, 194, 255, .35), 0 0 22px rgba(94, 194, 255, .22);
+}
+.date-badge.is-next::after,
+.date-badge.is-live::after {
+  position: absolute; top: .7rem; right: .8rem;
+  font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  padding: .1rem .45rem; border-radius: 999px;
+}
+.date-badge.is-next::after { content: "Up next"; color: var(--ice); background: rgba(94, 194, 255, .14); }
+.date-badge.is-live {
+  border-color: var(--green);
+  background: linear-gradient(135deg, rgba(74, 222, 128, .18), rgba(74, 222, 128, .05));
+  box-shadow: 0 0 0 1px rgba(74, 222, 128, .4), 0 0 24px rgba(74, 222, 128, .25);
+}
+.date-badge.is-live::after { content: "Live"; color: var(--green); background: rgba(74, 222, 128, .15); }
+
+.session-banner {
+  display: flex; align-items: center; gap: .75rem;
+  margin-bottom: 1rem; padding: .8rem 1rem; border-radius: 12px;
+  background: rgba(11, 18, 32, .55); border: 1px solid var(--border);
+}
+.session-dot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--ice); }
+.session-text { display: flex; flex-direction: column; min-width: 0; }
+.session-label { font-weight: 600; font-size: .92rem; color: var(--text); }
+.session-countdown {
+  font-family: var(--mono); font-size: 1.15rem; font-weight: 700; color: var(--frost);
+  letter-spacing: .02em; font-variant-numeric: tabular-nums;
+}
+.session-countdown:empty { display: none; }
+.session-banner[data-state="live"] {
+  border-color: rgba(74, 222, 128, .55);
+  background: linear-gradient(135deg, rgba(74, 222, 128, .16), rgba(74, 222, 128, .04));
+  box-shadow: 0 0 24px rgba(74, 222, 128, .2);
+}
+.session-banner[data-state="live"] .session-dot { background: var(--green); animation: pulse 2s infinite; }
+.session-banner[data-state="live"] .session-label { color: var(--green); font-size: 1rem; font-weight: 700; text-shadow: 0 0 12px rgba(74, 222, 128, .45); }
+.session-banner[data-state="live"] .session-countdown { font-size: .85rem; font-weight: 500; color: var(--muted); font-family: var(--font); }
+.session-banner[data-state="done"] .session-dot { background: var(--muted); }
 .date-day { font-weight: 700; font-size: 1.05rem; color: var(--text); }
 .date-time { color: var(--frost); font-family: var(--mono); font-size: .92rem; }
 
@@ -365,7 +422,7 @@ h1 {
 
 @media (max-width: 560px) {
   .brand span:last-child { display: none; }
-  .brand-mark { font-size: 1.5rem; }
+  .brand-logo { width: 32px; height: 32px; }
   .nav-links { gap: .7rem; }
   .nav-links a { font-size: .85rem; }
 }
