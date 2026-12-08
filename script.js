@@ -6,7 +6,11 @@
    POST { action: "checkPin" | "saveConfig", pin, config }  admin panel
    Leave empty ("") to run without a backend (local-only votes, no admin).
    ========================================================= */
-const POLL_API_URL = "https://script.google.com/macros/s/AKfycbyU69HVX8UixsHsy5L2g94Pwb_00K7Xb4TArNnTE7vtgIhHllcUdXTVyJj5mbB00PPmgg/exec";
+// On Cloudflare Pages, calls go through the same-origin proxy (functions/api/sync.js)
+// so school filters that block script.google.com don't break the site. The
+// GitHub Pages copy has no proxy, so it calls Apps Script directly.
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyU69HVX8UixsHsy5L2g94Pwb_00K7Xb4TArNnTE7vtgIhHllcUdXTVyJj5mbB00PPmgg/exec";
+const POLL_API_URL = location.hostname.endsWith("github.io") ? APPS_SCRIPT_URL : "/api/sync";
 const STATUS_REFRESH_MS = 60_000;
 
 /* =========================================================
