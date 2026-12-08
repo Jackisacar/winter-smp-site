@@ -141,6 +141,40 @@ h1 {
 .section-title { font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 750; letter-spacing: -.01em; }
 .section-sub { color: var(--muted); margin: .4rem 0 2.2rem; font-size: 1.05rem; }
 
+/* ANNOUNCEMENTS */
+.news-card {
+  background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.news-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .85rem 1.3rem; border-bottom: 1px solid var(--border); background: rgba(11, 18, 32, .45);
+}
+.news-channel { font-weight: 700; color: var(--text); }
+.news-channel span { color: var(--muted); margin-right: .15rem; }
+.news-status { font-size: .8rem; color: var(--muted); }
+.news-list { list-style: none; max-height: 640px; overflow-y: auto; }
+.news-item { padding: 1.1rem 1.3rem; border-bottom: 1px solid rgba(148, 197, 255, .07); }
+.news-item:last-child { border-bottom: 0; }
+.news-meta { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; margin-bottom: .35rem; }
+.news-author { font-weight: 700; color: var(--ice); }
+.news-time { font-size: .78rem; color: var(--muted); }
+.news-body { color: var(--text); font-size: .95rem; overflow-wrap: anywhere; }
+.news-body p + p, .news-body ul + p, .news-body p + ul { margin-top: .5rem; }
+.news-body ul { padding-left: 1.2rem; }
+.news-body li::marker { color: var(--ice); }
+.news-body h4 { font-size: 1.05rem; margin: .4rem 0 .2rem; }
+.news-body code {
+  font-family: var(--mono); font-size: .88em; color: var(--frost);
+  background: rgba(94, 194, 255, .1); padding: .1em .35em; border-radius: 4px;
+}
+.news-body blockquote { border-left: 3px solid var(--border); padding-left: .7rem; color: var(--muted); margin: .3rem 0; }
+.news-body .spoiler { background: var(--muted); color: transparent; border-radius: 3px; cursor: pointer; }
+.news-body .spoiler.shown { background: rgba(148, 197, 255, .15); color: inherit; }
+.news-images { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.news-images img { max-width: min(100%, 360px); max-height: 260px; border-radius: 8px; border: 1px solid var(--border); }
+.news-empty { padding: 1.5rem 1.3rem; color: var(--muted); }
+
 /* RULES */
 .rules-list {
   list-style: none; counter-reset: rule;

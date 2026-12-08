@@ -1,4 +1,4 @@
-name: Sync Discord poll
+name: Sync Discord poll & announcements
 
 on:
   schedule:
@@ -28,4 +28,13 @@ jobs:
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
           CHANNEL_ID: "1577522064632578130"
           MESSAGE_ID: "1579339626735476737"
+          APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyU69HVX8UixsHsy5L2g94Pwb_00K7Xb4TArNnTE7vtgIhHllcUdXTVyJj5mbB00PPmgg/exec"
+      - name: Send Discord announcements to Apps Script
+        if: always()   # still runs if the poll step failed
+        run: node scripts/sync-discord-announcements.mjs
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+          ANNOUNCEMENTS_CHANNEL_ID: ""   # paste the announcements channel ID here
+          ANNOUNCEMENTS_LIMIT: "10"
           APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyU69HVX8UixsHsy5L2g94Pwb_00K7Xb4TArNnTE7vtgIhHllcUdXTVyJj5mbB00PPmgg/exec"

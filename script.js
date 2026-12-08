@@ -107,6 +107,126 @@ async function fetchStatus() {
 fetchStatus();
 setInterval(fetchStatus, CONFIG.statusRefreshMs);
 
+/* ---------- Discord announcements ---------- */
+(function announcements() {
+  const list = document.getElementById("news-list");
+  const empty = document.getElementById("news-empty");
+  const status = document.getElementById("news-status");
+  if (!list) return;
+
+  if (!POLL_API_URL) {
+    status.textContent = "";
+    empty.hidden = false;
+    return;
+  }
+
+  const esc = (s) => String(s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+  // Small, safe subset of Discord markdown. Text is escaped first, so only
+  // the tags added here can appear in the output.
+  function inline(text) {
+    const codes = [];
+    let s = esc(text).replace(/`([^`\n]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
+    s = s
+      .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')
+      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/__([^_\n]+)__/g, "<u>$1</u>")
+      .replace(/~~([^~\n]+)~~/g, "<s>$1</s>")
+      .replace(/\|\|([^|\n]+)\|\|/g, '<span class="spoiler" tabindex="0" title="Spoiler: click to reveal">$1</span>')
+      .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, "$1<em>$2</em>")
+      .replace(/(^|[^_\w])_([^_\n]+)_(?!\w)/g, "$1<em>$2</em>");
+    return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
+  }
+
+  function renderMarkdown(text) {
+    const src = String(text).replace(/```(?:\w*\n)?([\s\S]*?)```/g, (_, c) => "`" + c.trim().replace(/\n/g, " ") + "`");
+    const out = [];
+    let para = [];
+    let items = [];
+    const flushPara = () => { if (para.length) out.push(`<p>${para.join("<br>")}</p>`); para = []; };
+    const flushList = () => { if (items.length) out.push(`<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>`); items = []; };
+    for (const raw of src.split("\n")) {
+      const line = raw.trimEnd();
+      let m;
+      if (!line.trim()) { flushPara(); flushList(); }
+      else if ((m = line.match(/^#{1,3}\s+(.*)/))) { flushPara(); flushList(); out.push(`<h4>${inline(m[1])}</h4>`); }
+      else if ((m = line.match(/^\s*[-*]\s+(.*)/))) { flushPara(); items.push(inline(m[1])); }
+      else if ((m = line.match(/^>\s?(.*)/))) { flushPara(); flushList(); out.push(`<blockquote>${inline(m[1])}</blockquote>`); }
+      else { flushList(); para.push(inline(line)); }
+    }
+    flushPara(); flushList();
+    return out.join("");
+  }
+
+  function when(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return "";
+    const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    const day = new Date(d); day.setHours(0, 0, 0, 0);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const diff = Math.round((today - day) / 86_400_000);
+    if (diff === 0) return `Today at ${time}`;
+    if (diff === 1) return `Yesterday at ${time}`;
+    return `${d.toLocaleDateString([], { month: "short", day: "numeric" })} at ${time}`;
+  }
+
+  function render(items) {
+    list.replaceChildren();
+    empty.hidden = items.length > 0;
+    for (const a of items) {
+      const li = document.createElement("li");
+      li.className = "news-item";
+      const imgs = (a.images || [])
+        .filter((u) => /^https:\/\//.test(u))
+        .map((u) => `<img src="${esc(u)}" alt="Announcement image" loading="lazy" onerror="this.remove()">`)
+        .join("");
+      li.innerHTML = `
+        <div class="news-meta">
+          <span class="news-author">${esc(a.author)}</span>
+          <time class="news-time" datetime="${esc(a.time)}">${esc(when(a.time))}</time>
+        </div>
+        <div class="news-body">${renderMarkdown(a.content)}</div>
+        ${imgs ? `<div class="news-images">${imgs}</div>` : ""}`;
+      list.appendChild(li);
+    }
+  }
+
+  list.addEventListener("click", (e) => {
+    if (e.target.classList.contains("spoiler")) e.target.classList.add("shown");
+  });
+  list.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("spoiler")) {
+      e.preventDefault();
+      e.target.classList.add("shown");
+    }
+  });
+
+  let loaded = false;
+  async function load() {
+    try {
+      const res = await fetch(`${POLL_API_URL}?type=announcements`, { cache: "no-store" });
+      const data = await res.json();
+      if (!data || !Array.isArray(data.announcements)) throw new Error("No announcements in response");
+      const items = data.announcements.slice().sort((a, b) => new Date(b.time) - new Date(a.time));
+      render(items);
+      loaded = true;
+      status.textContent = "Synced from Discord";
+    } catch (err) {
+      console.warn("Announcements failed to load:", err);
+      if (!loaded) {
+        status.textContent = "";
+        empty.hidden = false;
+      }
+    }
+  }
+
+  load();
+  setInterval(load, 120_000);
+})();
+
 /* ---------- Session poll ---------- */
 (function poll() {
   // Seed counts are ONLY an offline fallback. When the live fetch works,

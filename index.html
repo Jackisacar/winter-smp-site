@@ -20,6 +20,7 @@
       </a>
       <nav aria-label="Primary">
         <ul class="nav-links">
+          <li><a href="#news">News</a></li>
           <li><a href="#rules">Rules</a></li>
           <li><a href="#gameplay">Gameplay</a></li>
           <li><a href="#schedule">Schedule</a></li>
@@ -67,6 +68,23 @@
           </div>
           <p class="status-motd" id="status-motd" hidden></p>
           <p class="status-updated" id="status-updated"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANNOUNCEMENTS -->
+    <section id="news" class="section">
+      <div class="container">
+        <h2 class="section-title">Announcements</h2>
+        <div class="news-card">
+          <div class="news-head">
+            <span class="news-channel"><span aria-hidden="true">#</span> announcements</span>
+            <span class="news-status" id="news-status">Loading…</span>
+          </div>
+          <ol class="news-list" id="news-list" aria-live="polite"></ol>
+          <div class="news-empty" id="news-empty" hidden>
+            <p>No announcements yet. Check the Discord for the latest news.</p>
+          </div>
         </div>
       </div>
     </section>
