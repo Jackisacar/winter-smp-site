@@ -237,8 +237,8 @@ window.Commons = { Site, DEFAULT_CONFIG, POLL_API_URL, clone, same, esc, chicago
 Site.onApply((cfg, prev) => {
   const s = cfg.server;
   $("server-ip").textContent = s.javaIp;
-  $("bedrock-ip").textContent = `Bedrock IP: ${s.bedrockIp}`;
-  $("bedrock-port").textContent = `Bedrock Port: ${s.bedrockPort}`;
+  $("bedrock-ip").textContent = s.bedrockIp;
+  $("bedrock-port").textContent = s.bedrockPort;
   const discord = safeUrl(s.discordInvite);
   if (discord) $("link-discord").href = discord;
   const form = safeUrl(s.whitelistForm);
@@ -373,6 +373,15 @@ async function fetchStatus() {
   }
 }
 
+/* Pixel icons for the Server Information cards (same markup as index.html) */
+const PX = (d) => `<svg width="20" height="20" viewBox="0 0 10 10"><path fill="currentColor" d="${d}"/></svg>`;
+const CARD_ICONS = {
+  heart: PX("M1 1h3v1H1zM6 1h3v1H6zM0 2h10v3H0zM1 5h8v1H1zM2 6h6v1H2zM3 7h4v1H3zM4 8h2v1H4z"),
+  sword: PX("M8 0h2v2H8zM7 1h2v2H7zM6 2h2v2H6zM5 3h2v2H5zM2 3h1v1H2zM3 4h3v2H3zM6 6h1v1H6zM2 6h2v1H2zM1 7h2v1H1zM0 8h2v2H0z"),
+  mic: PX("M4 0h2v1H4zM3 1h4v4H3zM4 5h2v1H4zM2 3h1v3H2zM7 3h1v3H7zM3 6h1v1H3zM6 6h1v1H6zM4 7h2v2H4zM3 9h4v1H3z"),
+};
+const cardHead = (icon, title) => `<div class="card-head"><span class="card-icon icon-${icon}" aria-hidden="true">${CARD_ICONS[icon]}</span><h4>${esc(title)}</h4></div>`;
+
 /* =========================================================
    Page text (only re-drawn when it differs from what's shown)
    ========================================================= */
@@ -412,10 +421,9 @@ Site.onApply((cfg, prev) => {
       return `<tr><td>${esc(lives)}</td><td>${sw ? `<span class="swatch" style="--c:${sw}"></span>` : ""}<span${tx ? ` style="color:${tx}"` : ""}>${esc(name)}</span></td></tr>`;
     }).join("");
     const cards = document.querySelectorAll("#gameplay .card-grid > .card");
-    cards[0].innerHTML = `<div class="card-icon" aria-hidden="true">❤️</div><h4>${esc(si.lifeTitle)}</h4>${blockFmt(si.lifeIntro, "card-list")}
-      <table class="lives-table"><thead><tr><th scope="col">Lives Remaining</th><th scope="col">Name Color</th></tr></thead><tbody>${rows}</tbody></table>${blockFmt(si.lifeAfter, "card-list")}`;
-    cards[1].innerHTML = `<div class="card-icon" aria-hidden="true">⚔️</div><h4>${esc(si.killTitle)}</h4>${blockFmt(si.killBody, "card-list")}`;
-    cards[2].innerHTML = `<div class="card-icon" aria-hidden="true">🎙️</div><h4>${esc(si.modsTitle)}</h4>${blockFmt(si.modsBody, "card-list")}`;
+    cards[0].innerHTML = `${cardHead("heart", si.lifeTitle)}${blockFmt(si.lifeIntro, "card-list")}<table class="lives-table"><thead><tr><th scope="col">Lives Remaining</th><th scope="col">Name Color</th></tr></thead><tbody>${rows}</tbody></table>${blockFmt(si.lifeAfter, "card-list")}`;
+    cards[1].innerHTML = `${cardHead("sword", si.killTitle)}${blockFmt(si.killBody, "card-list")}`;
+    cards[2].innerHTML = `${cardHead("mic", si.modsTitle)}${blockFmt(si.modsBody, "card-list")}`;
   }
   const grids = document.querySelectorAll("#gameplay .feature-grid");
   if (changed("removed")) renderFeatures(grids[0], t.removed);
@@ -432,7 +440,16 @@ Site.onApply((cfg, prev) => {
   const label = $("session-label");
   const countdown = $("session-countdown");
   const badgeList = document.querySelector(".date-badges");
+  const hero = $("hero-session");
+  const heroLabel = $("hero-session-label");
+  const heroTime = $("hero-session-countdown");
   if (!banner) return;
+  const setHero = (state, text, time) => {
+    if (!hero) return;
+    if (hero.dataset.state !== state) hero.dataset.state = state;
+    if (heroLabel.textContent !== text) heroLabel.textContent = text;
+    if (heroTime.textContent !== time) heroTime.textContent = time;
+  };
 
   let sessions = [];
 
@@ -484,17 +501,21 @@ Site.onApply((cfg, prev) => {
     if (state === "live") {
       label.textContent = "Session is LIVE Now";
       countdown.textContent = live
-        ? `Until ${timeFmt.format(live.endMs)} ${tzName(live.endMs)} · ends in ${duration(live.endMs - now).replace(/^0d /, "")}`
+        ? `Ends at ${timeFmt.format(live.endMs)} ${tzName(live.endMs)} (${duration(live.endMs - now).replace(/^0d /, "")} left)`
         : "";
+      setHero("live", "Session is LIVE Now", live ? `Ends at ${timeFmt.format(live.endMs)} ${tzName(live.endMs)}` : "");
     } else if (state === "custom") {
-      label.textContent = String(message || "").trim() || "Stay tuned — check Discord!";
+      label.textContent = String(message || "").trim() || "Stay tuned and check Discord!";
       countdown.textContent = "";
+      setHero("custom", label.textContent, "");
     } else if (next) {
       label.textContent = `Next Session: ${dayFmt.format(next.startMs)} at ${timeFmt.format(next.startMs)} ${tzName(next.startMs)}`;
       countdown.textContent = duration(next.startMs - now);
+      setHero("next", `Next session: ${dayFmt.format(next.startMs)}, ${timeFmt.format(next.startMs)} ${tzName(next.startMs)}`, countdown.textContent);
     } else {
-      label.textContent = "More session dates coming soon — check Discord!";
+      label.textContent = "More session dates coming soon. Check Discord!";
       countdown.textContent = "";
+      setHero("done", label.textContent, "");
     }
   }
 
@@ -686,7 +707,7 @@ Site.onApply((cfg, prev) => {
     return Math.max(0, (live[o.id] || 0) - recorded + mine);
   }
 
-  const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#04121f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0F1715" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
 
   function build(options) {
     OPTIONS = options.filter((o) => o && o.id && o.label);
@@ -759,7 +780,7 @@ Site.onApply((cfg, prev) => {
       return true;
     } catch (err) {
       console.warn("Poll fetch failed:", err);
-      if (!live) setSync("Offline — showing saved results");
+      if (!live) setSync("Offline, showing saved results");
       return false;
     }
   }
@@ -808,7 +829,7 @@ Site.onApply((cfg, prev) => {
       setSync(state.selected.size ? "Vote saved" : "Vote removed");
     } catch (err) {
       console.warn("Poll vote failed:", err);
-      setSync("Couldn't sync — saved on this device, will retry");
+      setSync("Couldn't sync. Saved on this device, will retry");
     } finally {
       posting = false;
       if (pendingChanges().length) queuePost();
@@ -885,51 +906,39 @@ Site.onApply((cfg, prev) => {
 })();
 
 /* =========================================================
-   Snowfall
+   Gameplay tabs (all panels stay visible if JS is off)
    ========================================================= */
-(function snow() {
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const canvas = $("snow");
-  if (reduce || !canvas) return;
-  const ctx = canvas.getContext("2d");
-  let w, h, flakes;
+(function gameplayTabs() {
+  const root = $("gameplay-tabs");
+  if (!root) return;
+  const list = root.querySelector('[role="tablist"]');
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  const panels = tabs.map((t) => $(t.getAttribute("aria-controls")));
 
-  function resize() {
-    const dpr = window.devicePixelRatio || 1;
-    w = window.innerWidth;
-    h = window.innerHeight;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = Math.min(140, Math.floor((w * h) / 12000));
-    flakes = Array.from({ length: count }, () => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      r: Math.random() * 2.2 + 0.6,
-      s: Math.random() * 0.6 + 0.3,
-      d: Math.random() * Math.PI * 2,
-      o: Math.random() * 0.5 + 0.3,
-    }));
+  function select(i, focus) {
+    tabs.forEach((t, j) => {
+      const on = i === j;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      panels[j].hidden = !on;
+    });
+    if (focus) tabs[i].focus();
   }
 
-  function tick() {
-    ctx.clearRect(0, 0, w, h);
-    for (const f of flakes) {
-      f.y += f.s;
-      f.d += 0.01;
-      f.x += Math.sin(f.d) * 0.35;
-      if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
-      if (f.x > w + 5) f.x = -5;
-      if (f.x < -5) f.x = w + 5;
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(220, 240, 255, ${f.o})`;
-      ctx.fill();
-    }
-    requestAnimationFrame(tick);
-  }
+  tabs.forEach((t, i) => t.addEventListener("click", () => select(i, false)));
+  list.addEventListener("keydown", (e) => {
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    let j = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") j = (i + 1) % tabs.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") j = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = tabs.length - 1;
+    if (j !== null) { e.preventDefault(); select(j, true); }
+  });
 
-  window.addEventListener("resize", resize);
-  resize();
-  tick();
+  panels.forEach((p) => p.setAttribute("tabindex", "0"));
+  list.hidden = false;
+  root.classList.add("tabs-ready");
+  select(0, false);
 })();

@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Commons - Winter Edition</title>
   <meta name="description" content="Winter break minecraft server for anyone in FHS and Friends">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" content="#0F1715">
   <link rel="icon" type="image/png" href="logo.png">
   <link rel="apple-touch-icon" href="logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <canvas id="snow" aria-hidden="true"></canvas>
-
   <header class="nav">
     <div class="container nav-inner">
       <a href="#top" class="brand">
@@ -31,50 +32,61 @@
     </div>
   </header>
 
-  <div class="site-banner" id="site-banner" role="status" hidden>
-    <div class="container"><span class="site-banner-icon" aria-hidden="true">📣</span><span id="site-banner-text"></span></div>
-  </div>
-
   <main id="top">
     <!-- HERO -->
     <section class="hero">
-      <div class="container hero-inner">
-        <p class="eyebrow">Minecraft SMP · Winter Edition</p>
-        <h1>The Commons - Winter Edition</h1>
-        <p class="lede">Winter break minecraft server for anyone in FHS and Friends</p>
+      <div class="container hero-grid">
+        <div class="hero-main">
+          <h1>The Commons - Winter Edition</h1>
+          <p class="lede">Winter break minecraft server for anyone in FHS and Friends</p>
 
-        <div class="ip-card">
-          <span class="ip-label">Server IP</span>
-          <code id="server-ip" class="ip-value">157.85.92.249:25368</code>
-          <button id="copy-ip" class="btn btn-primary" type="button">
-            <span class="btn-text">Copy IP</span>
-          </button>
-        </div>
-        <div class="ip-sub">
-          <p id="bedrock-ip">Bedrock IP: TBD</p>
-          <p id="bedrock-port">Bedrock Port: TBD</p>
-        </div>
-        <p id="copy-feedback" class="sr-only" aria-live="polite"></p>
-
-        <div class="status-card" id="status" aria-live="polite">
-          <div class="status-row">
-            <span class="status-dot" data-state="loading"></span>
-            <span class="status-text" id="status-text">Checking server status…</span>
+          <div class="site-banner" id="site-banner" role="status" hidden>
+            <svg class="px-icon" width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><path fill="currentColor" d="M4 0h2v1H4zM3 1h4v1H3zM2 2h6v5H2zM1 7h8v1H1zM4 8h2v1H4z"/></svg>
+            <span id="site-banner-text"></span>
           </div>
-          <div class="status-meta">
-            <div>
-              <span class="meta-label">Players</span>
-              <span class="meta-value" id="status-players">—</span>
+
+          <div class="dock">
+            <div class="dock-row">
+              <span class="dock-label">Java IP</span>
+              <code id="server-ip" class="dock-ip">157.85.92.249:25368</code>
+              <button id="copy-ip" class="btn btn-primary" type="button">
+                <span class="btn-text">Copy IP</span>
+              </button>
             </div>
-            <div>
-              <span class="meta-label">Version</span>
-              <span class="meta-value" id="status-version">—</span>
+            <div class="dock-row dock-sub">
+              <p>Bedrock IP: <code id="bedrock-ip">TBD</code></p>
+              <p>Bedrock Port: <code id="bedrock-port">TBD</code></p>
             </div>
           </div>
-          <ul class="player-list" id="status-player-list" aria-label="Players online" hidden></ul>
-          <p class="status-motd" id="status-motd" hidden></p>
-          <p class="status-updated" id="status-updated"></p>
+          <p id="copy-feedback" class="sr-only" aria-live="polite"></p>
         </div>
+
+        <aside class="hero-side" aria-label="Server status">
+          <div class="status-card" id="status" aria-live="polite">
+            <div class="status-row">
+              <span class="status-dot" data-state="loading"></span>
+              <span class="status-text" id="status-text">Checking server status…</span>
+            </div>
+            <dl class="status-meta">
+              <div>
+                <dt class="meta-label">Players</dt>
+                <dd class="meta-value" id="status-players">—</dd>
+              </div>
+              <div>
+                <dt class="meta-label">Version</dt>
+                <dd class="meta-value" id="status-version">—</dd>
+              </div>
+            </dl>
+            <ul class="player-list" id="status-player-list" aria-label="Players online" hidden></ul>
+            <p class="status-motd" id="status-motd" hidden></p>
+            <p class="status-updated" id="status-updated"></p>
+          </div>
+
+          <a class="hero-session" id="hero-session" href="#schedule">
+            <span class="hero-session-label" id="hero-session-label">Next session</span>
+            <span class="hero-session-time" id="hero-session-countdown"></span>
+          </a>
+        </aside>
       </div>
     </section>
 
@@ -172,91 +184,85 @@
     </section>
 
     <!-- GAMEPLAY -->
-    <section id="gameplay" class="section section-alt">
+    <section id="gameplay" class="section">
       <div class="container">
         <h2 class="section-title">Gameplay Overview</h2>
 
-        <!-- Server Information -->
-        <h3 class="group-title">Server Information</h3>
-        <div class="card-grid">
-          <article class="card card-wide">
-            <div class="card-icon" aria-hidden="true">❤️</div>
-            <h4>Life System</h4>
-            <p>Every player starts with 8 lives. Your name is color coded so everyone can see where you are. Bedrock players can't see the life color; you have to run <code>/lives get &lt;username&gt;</code> to see that.</p>
-            <table class="lives-table">
-              <thead>
-                <tr><th scope="col">Lives Remaining</th><th scope="col">Name Color</th></tr>
-              </thead>
-              <tbody>
-                <tr><td>8-7 Lives</td><td><span class="swatch" style="--c:#00aa00"></span><span style="color:#2fc22f">Dark Green</span></td></tr>
-                <tr><td>6-5 Lives</td><td><span class="swatch" style="--c:#55ff55"></span><span style="color:#55ff55">Light Green</span></td></tr>
-                <tr><td>4-3 Lives</td><td><span class="swatch" style="--c:#ffff55"></span><span style="color:#ffff55">Yellow</span></td></tr>
-                <tr><td>2 Lives</td><td><span class="swatch" style="--c:#ffaa00"></span><span style="color:#ffaa00">Orange</span></td></tr>
-                <tr><td>1 Life</td><td><span class="swatch" style="--c:#ff5555"></span><span style="color:#ff5555">Red</span></td></tr>
-              </tbody>
-            </table>
-            <ul class="card-list">
-              <li><strong>Permanent Death:</strong> Once you lose all 8 lives, you are placed into Spectator Mode. You are welcome to stick around and watch, but do not leak information (bases, locations, etc.) to players.</li>
-            </ul>
-          </article>
-
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">⚔️</div>
-            <h4>Kill Penalty</h4>
-            <p>PvP is allowed, but there is a cost to encourage teamwork and keep things friendly:</p>
-            <ul class="card-list">
-              <li><strong>Heart Loss:</strong> Every player kill removes 1 heart from your max health for your current life (unless in the Chateau or Dungeon—more info below).</li>
-              <li><strong>Reset on Death:</strong> When you die and go to your next life, your max hearts reset to full.</li>
-            </ul>
-          </article>
-
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">🎙️</div>
-            <h4>Mods Needed</h4>
-            <ul class="card-list">
-              <li><strong>Simple Voice Chat:</strong> Adds in-game voice chat (not required, but heavily recommended).</li>
-            </ul>
-          </article>
-        </div>
-
-        <!-- Removed & Modified Features -->
-        <h3 class="group-title">Removed &amp; Modified Features</h3>
-        <div class="feature-grid">
-          <div class="feature"><strong>Mount Buffs:</strong> Happy Ghasts, horses, and similar mounts are buffed for both speed and health.</div>
-          <div class="feature"><strong>Maces:</strong> Maces have been removed from the loot table.</div>
-          <div class="feature"><strong>Netherite:</strong> Netherite upgrade templates are unobtainable (gear is still possible to obtain).</div>
-          <div class="feature"><strong>Enchanting Tables:</strong> Enchanting tables can no longer be crafted.</div>
-          <div class="feature"><strong>Villager Trade Nerfs:</strong> Villagers can no longer sell emeralds for items; emeralds can only be gathered from mining, looting the chateau, fishing, and Santa. Librarians are heavily nerfed (first trade level does not sell enchanted books).</div>
-          <div class="feature"><strong>Fishing Buff:</strong> To make up for the villager nerf, fishing loot tables have been buffed (higher rates of enchanted books and emeralds).</div>
-        </div>
-
-        <!-- Chateau & Dungeon -->
-        <h3 class="group-title">Chateau &amp; Dungeon</h3>
-        <div class="feature-grid">
-          <div class="feature"><strong>Location &amp; Restocks:</strong> Right near spawn, there's a fairly large chateau that slowly improves. Each day at a random time, you'll get a notification that the chateau and dungeon will be restocked in 15 minutes. When that timer expires, both the chateau and dungeon will be stocked with gear matched to the players' level.</div>
-          <div class="feature"><strong>PvP Area:</strong> The chateau is the server's only "PvP area." In this area, you will not lose hearts if you kill anyone, though you will still lose a life if you die.</div>
-          <div class="feature"><strong>Occupying the Chateau:</strong> Players may build in and loot the chateau for resources or use it as a base. Keep in mind the chateau and dungeon update every session—builds and storage may be lost. We will try to preserve them, but cannot guarantee it.</div>
-          <div class="feature"><strong>Dungeon:</strong> Located directly below the chateau, the dungeon cannot be mined into (it is surrounded by unbreakable blocks) and can only be accessed via the chateau.</div>
-          <div class="feature"><strong>Dungeon Loot &amp; Enchanting Table:</strong> The dungeon holds better loot than the chateau, scattered throughout, and gets stronger the deeper you go. At the end is the server's only enchanting table. You cannot place bookshelves to upgrade it—instead, it gradually gains more bookshelves as days pass. Both the table and bookshelves are unbreakable and cannot be taken or destroyed.</div>
-          <div class="feature"><strong>Session Resets &amp; Difficulty:</strong> At the start of each session, the dungeon is resupplied, and enemies respawn. The dungeon is meant to be difficult—you will likely die if you are not prepared.</div>
-        </div>
-
-        <!-- Gifts & Events -->
-        <h3 class="group-title">Gifts &amp; Events</h3>
-        <div class="feature-grid">
-          <div class="feature"><strong>Christmas Tree:</strong> At spawn, a giant, unbreakable Christmas tree sits surrounded by retextured chests that act as presents.</div>
-          <div class="feature"><strong>Linked Present Chests:</strong>
-            <ul class="card-list">
-              <li>The present chests are per-player and all linked together; any present chest around the tree opens your personal gift inventory, and taking an item out removes it from all of them (just like an Ender Chest).</li>
-              <li>None of the present chests can be broken.</li>
-            </ul>
+        <div class="tabs" id="gameplay-tabs">
+          <div class="tab-list" role="tablist" aria-label="Gameplay topics" hidden>
+            <button class="tab" type="button" role="tab" id="tab-info" aria-controls="panel-info" aria-selected="true">
+              <svg class="px-icon" width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 1h10v5H0zM2 3h6v1H2zM4 6h2v4H4z"/></svg>
+              Server Information
+            </button>
+            <button class="tab" type="button" role="tab" id="tab-removed" aria-controls="panel-removed" aria-selected="false" tabindex="-1">
+              <svg class="px-icon" width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><path fill="currentColor" d="M0 2h9v2H0zM2 4h5v1H2zM3 5h3v2H3zM1 7h7v2H1z"/></svg>
+              Removed &amp; Modified Features
+            </button>
+            <button class="tab" type="button" role="tab" id="tab-chateau" aria-controls="panel-chateau" aria-selected="false" tabindex="-1">
+              <svg class="px-icon" width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 1h2v2H0zM4 1h2v2H4zM8 1h2v2H8zM0 3h10v7H0zM1 4h1v1H1zM8 4h1v1H8zM4 6h2v4H4z"/></svg>
+              Chateau &amp; Dungeon
+            </button>
+            <button class="tab" type="button" role="tab" id="tab-gifts" aria-controls="panel-gifts" aria-selected="false" tabindex="-1">
+              <svg class="px-icon" width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2 1h2v2H2zM6 1h2v2H6zM0 3h10v2H0zM1 5h8v5H1zM4 3h2v7H4z"/></svg>
+              Gifts &amp; Events
+            </button>
           </div>
-          <div class="feature"><strong>Christmas Lists:</strong>
-            <ul class="card-list">
-              <li>You can leave a written Christmas list inside your chest, and Santa may leave you items from it depending on whether you've been good or bad (helping players and sharing gear vs. griefing, stealing, or killing people).</li>
-            </ul>
+
+          <!-- Server Information -->
+          <div class="tab-panel" id="panel-info" role="tabpanel" aria-labelledby="tab-info">
+            <h3 class="group-title">Server Information</h3>
+            <div class="card-grid">
+              <article class="card card-wide"><div class="card-head"><span class="card-icon icon-heart" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 10 10"><path fill="currentColor" d="M1 1h3v1H1zM6 1h3v1H6zM0 2h10v3H0zM1 5h8v1H1zM2 6h6v1H2zM3 7h4v1H3zM4 8h2v1H4z"/></svg></span><h4>Life System</h4></div><p>Every player starts with 8 lives. Your name is color coded so everyone can see where you are. Bedrock players can't see the life color; you have to run <code>/lives get &lt;username&gt;</code> to see that.</p><table class="lives-table"><thead><tr><th scope="col">Lives Remaining</th><th scope="col">Name Color</th></tr></thead><tbody><tr><td>8-7 Lives</td><td><span class="swatch" style="--c:#00aa00"></span><span style="color:#2fc22f">Dark Green</span></td></tr><tr><td>6-5 Lives</td><td><span class="swatch" style="--c:#55ff55"></span><span style="color:#55ff55">Light Green</span></td></tr><tr><td>4-3 Lives</td><td><span class="swatch" style="--c:#ffff55"></span><span style="color:#ffff55">Yellow</span></td></tr><tr><td>2 Lives</td><td><span class="swatch" style="--c:#ffaa00"></span><span style="color:#ffaa00">Orange</span></td></tr><tr><td>1 Life</td><td><span class="swatch" style="--c:#ff5555"></span><span style="color:#ff5555">Red</span></td></tr></tbody></table><ul class="card-list"><li><strong>Permanent Death:</strong> Once you lose all 8 lives, you are placed into Spectator Mode. You are welcome to stick around and watch, but do not leak information (bases, locations, etc.) to players.</li></ul></article>
+              <article class="card"><div class="card-head"><span class="card-icon icon-sword" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 10 10"><path fill="currentColor" d="M8 0h2v2H8zM7 1h2v2H7zM6 2h2v2H6zM5 3h2v2H5zM2 3h1v1H2zM3 4h3v2H3zM6 6h1v1H6zM2 6h2v1H2zM1 7h2v1H1zM0 8h2v2H0z"/></svg></span><h4>Kill Penalty</h4></div><p>PvP is allowed, but there is a cost to encourage teamwork and keep things friendly:</p><ul class="card-list"><li><strong>Heart Loss:</strong> Every player kill removes 1 heart from your max health for your current life (unless in the Chateau or Dungeon—more info below).</li><li><strong>Reset on Death:</strong> When you die and go to your next life, your max hearts reset to full.</li></ul></article>
+              <article class="card"><div class="card-head"><span class="card-icon icon-mic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 10 10"><path fill="currentColor" d="M4 0h2v1H4zM3 1h4v4H3zM4 5h2v1H4zM2 3h1v3H2zM7 3h1v3H7zM3 6h1v1H3zM6 6h1v1H6zM4 7h2v2H4zM3 9h4v1H3z"/></svg></span><h4>Mods Needed</h4></div><ul class="card-list"><li><strong>Simple Voice Chat:</strong> Adds in-game voice chat (not required, but heavily recommended).</li></ul></article>
+            </div>
           </div>
-          <div class="feature"><strong>Mini-Events:</strong> Every few days, Santa will host friendly mini-events where players can participate and win small rewards.</div>
+
+          <!-- Removed & Modified Features -->
+          <div class="tab-panel" id="panel-removed" role="tabpanel" aria-labelledby="tab-removed">
+            <h3 class="group-title">Removed &amp; Modified Features</h3>
+            <div class="feature-grid">
+              <div class="feature"><strong>Mount Buffs:</strong> Happy Ghasts, horses, and similar mounts are buffed for both speed and health.</div>
+              <div class="feature"><strong>Maces:</strong> Maces have been removed from the loot table.</div>
+              <div class="feature"><strong>Netherite:</strong> Netherite upgrade templates are unobtainable (gear is still possible to obtain).</div>
+              <div class="feature"><strong>Enchanting Tables:</strong> Enchanting tables can no longer be crafted.</div>
+              <div class="feature"><strong>Villager Trade Nerfs:</strong> Villagers can no longer sell emeralds for items; emeralds can only be gathered from mining, looting the chateau, fishing, and Santa. Librarians are heavily nerfed (first trade level does not sell enchanted books).</div>
+              <div class="feature"><strong>Fishing Buff:</strong> To make up for the villager nerf, fishing loot tables have been buffed (higher rates of enchanted books and emeralds).</div>
+            </div>
+          </div>
+
+          <!-- Chateau & Dungeon -->
+          <div class="tab-panel" id="panel-chateau" role="tabpanel" aria-labelledby="tab-chateau">
+            <h3 class="group-title">Chateau &amp; Dungeon</h3>
+            <div class="feature-grid">
+              <div class="feature"><strong>Location &amp; Restocks:</strong> Right near spawn, there's a fairly large chateau that slowly improves. Each day at a random time, you'll get a notification that the chateau and dungeon will be restocked in 15 minutes. When that timer expires, both the chateau and dungeon will be stocked with gear matched to the players' level.</div>
+              <div class="feature"><strong>PvP Area:</strong> The chateau is the server's only "PvP area." In this area, you will not lose hearts if you kill anyone, though you will still lose a life if you die.</div>
+              <div class="feature"><strong>Occupying the Chateau:</strong> Players may build in and loot the chateau for resources or use it as a base. Keep in mind the chateau and dungeon update every session—builds and storage may be lost. We will try to preserve them, but cannot guarantee it.</div>
+              <div class="feature"><strong>Dungeon:</strong> Located directly below the chateau, the dungeon cannot be mined into (it is surrounded by unbreakable blocks) and can only be accessed via the chateau.</div>
+              <div class="feature"><strong>Dungeon Loot &amp; Enchanting Table:</strong> The dungeon holds better loot than the chateau, scattered throughout, and gets stronger the deeper you go. At the end is the server's only enchanting table. You cannot place bookshelves to upgrade it—instead, it gradually gains more bookshelves as days pass. Both the table and bookshelves are unbreakable and cannot be taken or destroyed.</div>
+              <div class="feature"><strong>Session Resets &amp; Difficulty:</strong> At the start of each session, the dungeon is resupplied, and enemies respawn. The dungeon is meant to be difficult—you will likely die if you are not prepared.</div>
+            </div>
+          </div>
+
+          <!-- Gifts & Events -->
+          <div class="tab-panel" id="panel-gifts" role="tabpanel" aria-labelledby="tab-gifts">
+            <h3 class="group-title">Gifts &amp; Events</h3>
+            <div class="feature-grid">
+              <div class="feature"><strong>Christmas Tree:</strong> At spawn, a giant, unbreakable Christmas tree sits surrounded by retextured chests that act as presents.</div>
+              <div class="feature"><strong>Linked Present Chests:</strong>
+                <ul class="card-list">
+                  <li>The present chests are per-player and all linked together; any present chest around the tree opens your personal gift inventory, and taking an item out removes it from all of them (just like an Ender Chest).</li>
+                  <li>None of the present chests can be broken.</li>
+                </ul>
+              </div>
+              <div class="feature"><strong>Christmas Lists:</strong>
+                <ul class="card-list">
+                  <li>You can leave a written Christmas list inside your chest, and Santa may leave you items from it depending on whether you've been good or bad (helping players and sharing gear vs. griefing, stealing, or killing people).</li>
+                </ul>
+              </div>
+              <div class="feature"><strong>Mini-Events:</strong> Every few days, Santa will host friendly mini-events where players can participate and win small rewards.</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -267,7 +273,7 @@
         <h2 class="section-title">Server Days &amp; Schedule</h2>
 
         <div class="schedule-grid">
-          <div class="card confirmed-card">
+          <div class="confirmed-card">
             <h3 class="confirmed-title">Confirmed Dates &amp; Times</h3>
             <div class="session-banner" id="session-banner">
               <span class="session-dot" aria-hidden="true"></span>
@@ -277,10 +283,11 @@
               </div>
             </div>
             <ul class="date-badges">
-              <li class="date-badge" data-start="2026-12-21T18:00:00-06:00" data-end="2026-12-21T21:00:00-06:00"><span class="date-day">Monday 21</span><span class="date-time">6:00–9:00 PM</span></li>
-              <li class="date-badge" data-start="2026-12-22T18:00:00-06:00" data-end="2026-12-22T21:00:00-06:00"><span class="date-day">Tuesday 22</span><span class="date-time">6:00–9:00 PM</span></li>
-              <li class="date-badge" data-start="2026-12-23T18:00:00-06:00" data-end="2026-12-23T21:00:00-06:00"><span class="date-day">Wednesday 23</span><span class="date-time">6:00–9:00 PM</span></li>
+              <li class="date-badge"><span class="date-day">Monday 21</span><span class="date-time">6:00–9:00 PM</span></li>
+              <li class="date-badge"><span class="date-day">Tuesday 22</span><span class="date-time">6:00–9:00 PM</span></li>
+              <li class="date-badge"><span class="date-day">Wednesday 23</span><span class="date-time">6:00–9:00 PM</span></li>
             </ul>
+            <p class="tz-note">All times Central (CST)</p>
           </div>
 
           <div class="poll-card" id="poll">
@@ -311,7 +318,7 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
               Join our Discord
             </a>
-            <a class="btn btn-outline" id="link-form" href="https://forms.gle/MU5oBbzp33oU38ku7" target="_blank" rel="noopener">Fill Out Whitelist Form</a>
+            <a class="btn btn-pine" id="link-form" href="https://forms.gle/MU5oBbzp33oU38ku7" target="_blank" rel="noopener">Fill Out Whitelist Form</a>
           </div>
         </div>
       </div>
@@ -319,7 +326,7 @@
   </main>
 
   <footer class="footer">
-    <div class="container">
+    <div class="container footer-inner">
       <p>The Commons - Winter Edition</p>
       <button class="footer-admin" id="admin-open" type="button">Admin</button>
     </div>

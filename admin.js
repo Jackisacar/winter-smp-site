@@ -39,6 +39,12 @@
   const getPin = () => { try { return sessionStorage.getItem(PIN_KEY) || ""; } catch { return ""; } };
   const setPin = (p) => { try { p ? sessionStorage.setItem(PIN_KEY, p) : sessionStorage.removeItem(PIN_KEY); } catch { /* ignore */ } };
 
+  function lockIcon() {
+    const wrap = h("div", { class: "adm-lock", "aria-hidden": "true" });
+    wrap.innerHTML = '<svg width="28" height="28" viewBox="0 0 10 10" style="shape-rendering:crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M3 0h4v1H3zM2 1h1v3H2zM7 1h1v3H7zM1 4h8v6H1zM4 6h2v2H4z"/></svg>';
+    return wrap;
+  }
+
   /* =========================================================
      PIN dialog
      ========================================================= */
@@ -47,7 +53,7 @@
   const pinBtn = h("button", { type: "submit", class: "btn btn-primary" }, "Unlock");
   const pinDialog = h("dialog", { class: "adm-dialog", "aria-labelledby": "adm-pin-title" },
     h("form", { method: "dialog", class: "adm-pin-form", onsubmit: onPinSubmit },
-      h("div", { class: "adm-lock", "aria-hidden": "true" }, "🔒"),
+      lockIcon(),
       h("h2", { id: "adm-pin-title" }, "Admin Access"),
       h("label", { for: "adm-pin", class: "adm-label" }, "Enter admin PIN"),
       pinInput,
@@ -388,7 +394,7 @@
               if (!confirm("Reset ALL page text to the original defaults? (Takes effect when you Save & Publish.)")) return;
               draft.text = clone(DEFAULT_CONFIG.text);
               changed({ rebuild: true });
-              setStatus("Text reset to defaults — Save & Publish to make it live.");
+              setStatus("Text reset to defaults. Save & Publish to make it live.");
             },
           }, "Reset All Text to Default")),
       ];
@@ -399,7 +405,7 @@
       const anyLive = Object.values(counts).some((c) => c.live);
       return [
         section("Live Results",
-          note(anyLive ? "Counts are Discord + website votes from the sheet (as seen in this browser)." : "Live counts aren't loaded — showing offline fallback numbers."),
+          note(anyLive ? "Counts are Discord + website votes from the sheet (as seen in this browser)." : "Live counts aren't loaded, so these are offline fallback numbers."),
           h("ul", { class: "adm-counts" },
             draft.poll.options.map((o) => {
               const c = counts[o.id];
@@ -441,7 +447,7 @@
      ========================================================= */
   async function publish() {
     const pin = getPin();
-    if (!pin) { setStatus("Session expired — log in again.", "err"); return; }
+    if (!pin) { setStatus("Session expired. Log in again.", "err"); return; }
     if (!POLL_API_URL) { setStatus("No backend URL is set.", "err"); return; }
     publishBtn.disabled = true;
     setStatus("Publishing…");
