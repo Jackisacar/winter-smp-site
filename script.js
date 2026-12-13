@@ -707,7 +707,7 @@ Site.onApply((cfg, prev) => {
     return Math.max(0, (live[o.id] || 0) - recorded + mine);
   }
 
-  const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0F1715" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0C1522" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
 
   function build(options) {
     OPTIONS = options.filter((o) => o && o.id && o.label);
