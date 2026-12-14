@@ -279,7 +279,7 @@
 
   const section = (title, ...kids) => h("fieldset", { class: "adm-section" }, h("legend", null, title), ...kids);
   const note = (text) => h("p", { class: "adm-note" }, text);
-  const FORMAT_HELP = "Formatting: start a line with \"- \" for a bullet, two spaces + \"- \" for a sub-bullet, **bold**, `code`, [link](https://…).";
+  const FORMAT_HELP = "Formatting: start a line with \"- \" for a bullet, two spaces + \"- \" for a sub-bullet, **bold**, *italic*, `code`, [link](https://…).";
 
   /* =========================================================
      Tabs

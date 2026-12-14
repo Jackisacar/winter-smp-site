@@ -19,11 +19,14 @@ const STATUS_REFRESH_MS = 60_000;
    ========================================================= */
 const DEFAULT_CONFIG = Object.freeze({
   version: 1,
+  // Bump when the default page text changes: published configs saved with an
+  // older textVersion then show the new default text until re-published.
+  textVersion: 2,
   updatedAt: 0,
   server: {
     javaIp: "157.85.92.249:25368",
-    bedrockIp: "TBD",
-    bedrockPort: "TBD",
+    bedrockIp: "135.148.15.9",
+    bedrockPort: "23565",
     discordInvite: "https://discord.gg/ReNbbhAAQ6",
     whitelistForm: "https://forms.gle/MU5oBbzp33oU38ku7",
   },
@@ -40,47 +43,47 @@ const DEFAULT_CONFIG = Object.freeze({
     heroSubtitle: "Winter break minecraft server for anyone in FHS and Friends",
     rulesIntro: "",
     rules: [
-      { title: "No Hacks or Unfair Mods", body: "- Don't use hack clients, X-ray, duping exploits or macros.\n- Banned Mods / Resource Packs (Will be updated):\n  - Freecam\n  - X-ray\n- If you have to ask whether it's allowed, it's probably not." },
+      { title: "No Hacks or Unfair Mods", body: "- Don't use hack clients, X-ray, duping exploits or macros.\n- **Banned Mods / Resource Packs (Will be updated):**\n  - Freecam\n  - X-ray\n- *If you have to ask whether it's allowed, it's probably not.*" },
       { title: "No Lag Machines", body: "- Do not build redstone/entity machines or use mods designed to lag the server." },
       { title: "Be Respectful", body: "- Do not harass other players.\n- No hate speech.\n- Refrain from using or quoting hateful/offensive historical events." },
       { title: "No Underground Bases", body: "- Your base must have a significant above-ground build. For example, a house with a large basement is allowed, but you can't just dig a hole and hide a giant base underground.\n- You can have things underground as long as a largely visible part of your base is above ground. This mainly encourages people to be social and talk with others." },
       { title: "No Griefing", body: "- No destroying bases, including griefing and large-scale stealing or destroying gear." },
       { title: "No Spawnkilling / Killing Ungeared Players", body: "- No killing someone right after they died (regardless of what they died to).\n- Don't kill people with nothing, which mostly falls under the no-spawnkilling rule. However, if a player chooses not to carry gear, this rule does not apply." },
-      { title: "No Combat Logging", body: "- Don't leave the game while being chased or attacked.\n- Never leave the game while actively fighting, running, or hiding. You can leave after three minutes of peace." },
+      { title: "No Combat Logging", body: "- Don't leave the game while being chased or attacked.\n- Never leave the game while actively fighting, running, or hiding. You can leave after three minutes of peace.\n- Attacking or hitting another person gives a 30-second combat log timer. Logging off while you are on a combat timer costs a life." },
       { title: "No Alt Accounts", body: "- Don't join with more than one account. If you need to join on Java one day and switch to Bedrock another, let us know." },
     ],
-    rulesClosing: "Depending on how severe it is, you could be issued a warning and/or kicked from the session if you breach any of these rules.\nThese rules are there to make the server more fun to play on and more sociable. Have fun!",
+    rulesClosing: "**Depending on how severe it is, you could be issued a warning and/or kicked from the session if you breach any of these rules.**\n*These rules are there to make the server more fun to play on and more sociable. Have fun!*",
     serverInfo: {
       lifeTitle: "Life System",
-      lifeIntro: "Every player starts with 8 lives. Your name is color coded so everyone can see where you are. Bedrock players can't see the life color; you have to run `/lives get <username>` to see that.",
+      lifeIntro: "Every player starts with 8 lives. Your name is color coded so everyone can see where you are. *Bedrock players can't see the life color; you have to run `/core lives <username>` to see that.*",
       lifeRows: "8-7 Lives | Dark Green | #00aa00 | #2fc22f\n6-5 Lives | Light Green | #55ff55\n4-3 Lives | Yellow | #ffff55\n2 Lives | Orange | #ffaa00\n1 Life | Red | #ff5555",
       lifeAfter: "- **Permanent Death:** Once you lose all 8 lives, you are placed into Spectator Mode. You are welcome to stick around and watch, but do not leak information (bases, locations, etc.) to players.",
       killTitle: "Kill Penalty",
-      killBody: "PvP is allowed, but there is a cost to encourage teamwork and keep things friendly:\n- **Heart Loss:** Every player kill removes 1 heart from your max health for your current life (unless in the Chateau or Dungeon—more info below).\n- **Reset on Death:** When you die and go to your next life, your max hearts reset to full.",
-      modsTitle: "Mods Needed",
-      modsBody: "- **Simple Voice Chat:** Adds in-game voice chat (not required, but heavily recommended).",
+      killBody: "PvP is allowed, but there is a cost to encourage teamwork and keep things friendly:\n- **Heart Loss:** Every player kill removes 1 heart from your max health for your current life (down to a minimum of 1 heart), unless the target is inside the Chateau, inside the Dungeon, or within the 20-second PvP exit-grace window after leaving either area.\n- **Reset on Death:** When you die and go to your next life, your max health resets back to full.",
+      modsTitle: "Mods",
+      modsBody: "- **Crossplay:** You Can Join on any game version (If on Bedrock, use the bedrock ip/port)\n- **Simple Voice Chat:** Adds in-game proximity voice chat (not required, but heavily recommended).",
     },
     removed: [
       { title: "Mount Buffs", body: "Happy Ghasts, horses, and similar mounts are buffed for both speed and health." },
-      { title: "Maces", body: "Maces have been removed from the loot table." },
-      { title: "Netherite", body: "Netherite upgrade templates are unobtainable (gear is still possible to obtain)." },
-      { title: "Enchanting Tables", body: "Enchanting tables can no longer be crafted." },
-      { title: "Villager Trade Nerfs", body: "Villagers can no longer sell emeralds for items; emeralds can only be gathered from mining, looting the chateau, fishing, and Santa. Librarians are heavily nerfed (first trade level does not sell enchanted books)." },
+      { title: "Maces", body: "Maces cannot be obtained" },
+      { title: "Netherite", body: "Netherite Upgrade Smithing Templates can not be found (unobtainable)." },
+      { title: "Enchanting Tables", body: "Enchanting Tables can not be crafted or placed; the only enchanting table is the one inside the dungeon" },
+      { title: "Villager Trade Nerfs", body: "Villagers can no longer sell emeralds for items; emeralds can only be gathered from mining, looting the Chateau and Dungeon, fishing, and Santa. Librarians are heavily nerfed (first trade level does not sell enchanted books)." },
       { title: "Fishing Buff", body: "To make up for the villager nerf, fishing loot tables have been buffed (higher rates of enchanted books and emeralds)." },
     ],
     chateau: [
-      { title: "Location & Restocks", body: "Right near spawn, there's a fairly large chateau that slowly improves. Each day at a random time, you'll get a notification that the chateau and dungeon will be restocked in 15 minutes. When that timer expires, both the chateau and dungeon will be stocked with gear matched to the players' level." },
-      { title: "PvP Area", body: "The chateau is the server's only \"PvP area.\" In this area, you will not lose hearts if you kill anyone, though you will still lose a life if you die." },
-      { title: "Occupying the Chateau", body: "Players may build in and loot the chateau for resources or use it as a base. Keep in mind the chateau and dungeon update every session—builds and storage may be lost. We will try to preserve them, but cannot guarantee it." },
-      { title: "Dungeon", body: "Located directly below the chateau, the dungeon cannot be mined into (it is surrounded by unbreakable blocks) and can only be accessed via the chateau." },
-      { title: "Dungeon Loot & Enchanting Table", body: "The dungeon holds better loot than the chateau, scattered throughout, and gets stronger the deeper you go. At the end is the server's only enchanting table. You cannot place bookshelves to upgrade it—instead, it gradually gains more bookshelves as days pass. Both the table and bookshelves are unbreakable and cannot be taken or destroyed." },
-      { title: "Session Resets & Difficulty", body: "At the start of each session, the dungeon is resupplied, and enemies respawn. The dungeon is meant to be difficult—you will likely die if you are not prepared." },
+      { title: "PVP Timer", body: "When you leave the Chateau/Dungeon, you will be marked for 20 seconds; during this timeframe, people can kill you and NOT lose hearts (this prevents fighting inside the chateau then running away)" },
+      { title: "Building Protection", body: "The Chateau cannot be mined, but blocks can still be placed; blocks placed by players can still be destroyed. In the dungeon, you cannot place or break any blocks. There is a yellow perimeter marking the Chateau zone and a red one marking the dungeon" },
+      { title: "Restock & Loot", body: "The Chateau and Dungeon use a Tier-based loot system that scales as sessions progress; during the session, a restock notification will randomly appear, alerting you to a Chateau restock and a Dungeon opening/restock. The Dungeon will always have better and more loot than the chateau." },
+      { title: "Random Dungeon Generation", body: "Underneath the chateau, around a set entrance, the dungeon generates randomly, scaling with the tier (lower tiers have smaller dungeons; higher ones have bigger). There can be multiple floors; the deeper you go, the better the loot, but the more difficult it gets" },
+      { title: "Dungeon Closure/Rebuilds", body: "At the end of every session, the dungeon will be closed. If you are in the dungeon when it closes, you will be teleported to the entrance. The next session, the dungeon will be regenerated and remain closed until the restock; when the restock happens, the dungeon opens." },
+      { title: "Dungeon Enemies & Bosses", body: "Dungeon mobs scale with the session; as days progress, more enemies spawn with better gear and **Custom Abilities** (fully server-side!!). There will also be bosses as the sessions progress; these bosses defend loot rooms and the enchanting table room" },
+      { title: "Enchanting Table", body: "The only enchanting table in the game is at the end of the dungeon (location changes every day due to the randomly generated dungeon). It will be a hard battle to reach, but it will be rewarding; the enchanting table will scale with the dungeon's difficulty, granting max-level enchantments on the harder tiers. To use the enchanting table, you must meet the following requirements: all but 20% of the mobs in the dungeon must be killed, and all bosses must be killed!" },
     ],
     gifts: [
-      { title: "Christmas Tree", body: "At spawn, a giant, unbreakable Christmas tree sits surrounded by retextured chests that act as presents." },
-      { title: "Linked Present Chests", body: "- The present chests are per-player and all linked together; any present chest around the tree opens your personal gift inventory, and taking an item out removes it from all of them (just like an Ender Chest).\n- None of the present chests can be broken." },
+      { title: "Christmas Tree", body: "At spawn, a giant, unbreakable Christmas tree sits surrounded by retextured chests that act as presents; you can also build a Christmas tree at your base, and you may just get a present." },
+      { title: "Linked Present Chests", body: "- The present chests are per-player and all linked together; any present chest around the tree opens your personal gift inventory, and taking an item out removes it from all of them (just like an Ender Chest).\n- None of the present chests can be broken, and none can be in your base." },
       { title: "Christmas Lists", body: "- You can leave a written Christmas list inside your chest, and Santa may leave you items from it depending on whether you've been good or bad (helping players and sharing gear vs. griefing, stealing, or killing people)." },
-      { title: "Mini-Events", body: "Every few days, Santa will host friendly mini-events where players can participate and win small rewards." },
     ],
     joinText: "Join our Discord to join, or fill out this form if you don't have Discord.",
   },
@@ -125,13 +128,25 @@ function mergeDefaults(def, cfg) {
   return cfg === undefined || cfg === null || typeof cfg !== typeof def ? def : cfg;
 }
 
+// A stored/published config, filled from the defaults. Configs saved before
+// the current textVersion get the current default page text.
+function fromStored(raw) {
+  const out = mergeDefaults(DEFAULT_CONFIG, raw);
+  if ((Number(raw && raw.textVersion) || 1) < DEFAULT_CONFIG.textVersion) {
+    out.text = clone(DEFAULT_CONFIG.text);
+    out.textVersion = DEFAULT_CONFIG.textVersion;
+  }
+  return out;
+}
+
 /* ---------- Text formatting for editable sections ---------- */
 function inlineFmt(text) {
   const codes = [];
   let s = esc(text).replace(/`([^`\n]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
   s = s
     .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
 }
 
@@ -212,7 +227,7 @@ const Site = {
   },
   // Make a config the live one (and keep a copy in this browser)
   commit(cfg) {
-    this.config = mergeDefaults(DEFAULT_CONFIG, cfg);
+    this.config = fromStored(cfg);
     try { localStorage.setItem(LOCAL_CONFIG_KEY, JSON.stringify(this.config)); } catch { /* ignore */ }
     if (!this.previewing) this.apply(this.config);
   },
@@ -887,7 +902,7 @@ Site.onApply((cfg, prev) => {
   // A newer copy saved in this browser (e.g. the admin's own last save)
   try {
     const local = JSON.parse(localStorage.getItem(LOCAL_CONFIG_KEY));
-    if (local && typeof local === "object") Site.config = mergeDefaults(DEFAULT_CONFIG, local);
+    if (local && typeof local === "object") Site.config = fromStored(local);
   } catch { /* ignore */ }
 
   // First draw: the page's HTML already shows the defaults, so pass them as
