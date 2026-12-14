@@ -87,6 +87,16 @@ const DEFAULT_CONFIG = Object.freeze({
     ],
     joinText: "Join our Discord to join, or fill out this form if you don't have Discord.",
   },
+  staff: [
+    { name: "Jack Clouse", role: "Co-owner, Lead Programmer", username: "Jackisacar" },
+    { name: "Harris Felkins", role: "Co-owner, PR Manager", username: "FPSMXD" },
+    { name: "Saji Beyer", role: "Co-owner, Datapack and Build Team", username: "PotatoEatr" },
+    { name: "Liam Goff", role: "Admin", username: "Gobrrrrrt" },
+    { name: "Sam Wardlow", role: "Lead Builder", username: "SurvivalPlayzzz" },
+    { name: "Jayden Huang", role: "Programmer, Builder", username: "JustAMartian" },
+    { name: "Cade Duncan", role: "Mod, Builder", username: "cometfox" },
+    { name: "Nathan Byars", role: "Builder", username: "EmptyRain108" },
+  ],
   poll: {
     // seed = offline fallback count only; live counts come from the sheet
     options: [
@@ -261,6 +271,37 @@ Site.onApply((cfg, prev) => {
   $("site-banner-text").innerHTML = inlineFmt(msg);
 
   if (prev && prev.server.javaIp !== s.javaIp) fetchStatus();
+});
+
+/* Staff is separate from versioned page copy so text resets keep the roster. */
+Site.onApply((cfg, prev) => {
+  const list = $("staff-list");
+  if (list.childElementCount && same(cfg.staff, prev?.staff)) return;
+  $("staff").hidden = document.querySelector('a[href="#staff"]').parentElement.hidden = !cfg.staff.length;
+  list.replaceChildren(...cfg.staff.map(member => {
+    const name = member.name.trim(), user = member.username.trim();
+    const [lead, ...rest] = member.role.split(",").map(s => s.trim());
+    const item = document.createElement("li");
+    item.className = "staff-member";
+    const initials = (name || user).split(/\s+/).slice(0, 2).map(s => s[0]).join("");
+    item.innerHTML = `
+      <div class="staff-skin" aria-hidden="true"><span>${esc(initials)}</span></div>
+      <h3>${esc(name || user)}</h3>
+      <p class="staff-role"><span>${esc(lead)}</span>${rest.length ? " " + esc(rest.join(", ")) : ""}</p>
+      ${name && user ? `<p class="staff-user">${esc(user)}</p>` : ""}`;
+    item.querySelector(".staff-role").dataset.role = lead.toLowerCase();
+    if (/^[a-zA-Z0-9_]{3,16}$/.test(user)) {
+      const frame = item.querySelector(".staff-skin");
+      const skin = new Image();
+      skin.alt = "";
+      skin.loading = "lazy";
+      skin.onload = () => frame.querySelector("span").hidden = true;
+      skin.onerror = () => skin.remove();
+      skin.src = "https://mc-heads.net/body/" + user + "/192";
+      frame.append(skin);
+    }
+    return item;
+  }));
 });
 
 /* ---------- Copy IP ---------- */

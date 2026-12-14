@@ -11,12 +11,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=20261213a">
+  <link rel="stylesheet" href="styles.css?v=20261214a">
 </head>
 <body>
   <header class="nav">
     <div class="container nav-inner">
-      <a href="#top" class="brand">
+      <a href="#top" class="brand" aria-label="The Commons - Winter Edition">
         <img class="brand-logo" src="logo.png" width="34" height="34" alt="" aria-hidden="true">
         <span>The Commons - Winter Edition</span>
       </a>
@@ -26,6 +26,7 @@
           <li><a href="#rules">Rules</a></li>
           <li><a href="#gameplay">Gameplay</a></li>
           <li><a href="#schedule">Schedule</a></li>
+          <li hidden><a href="#staff">Staff</a></li>
           <li><a href="#join">Join</a></li>
         </ul>
       </nav>
@@ -247,6 +248,13 @@
       </div>
     </section>
 
+    <section id="staff" class="section" aria-labelledby="staff-title" hidden>
+      <div class="container">
+        <h2 class="section-title" id="staff-title">Meet the Staff</h2>
+        <ul class="staff-grid" id="staff-list"></ul>
+      </div>
+    </section>
+
     <!-- JOIN -->
     <section id="join" class="section">
       <div class="container">
@@ -271,7 +279,7 @@
     </div>
   </footer>
 
-  <script src="script.js?v=20261213a"></script>
-  <script src="admin.js?v=20261213a"></script>
+  <script src="script.js?v=20261214a"></script>
+  <script src="admin.js?v=20261214a"></script>
 </body>
 </html>

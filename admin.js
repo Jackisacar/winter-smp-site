@@ -119,6 +119,7 @@
     ["dates", "Countdown & Dates"],
     ["text", "Page Text"],
     ["poll", "Poll Controls"],
+    ["staff", "Staff"],
   ];
 
   const statusEl = h("p", { class: "adm-status", "aria-live": "polite" });
@@ -400,6 +401,23 @@
       ];
     },
 
+    staff() {
+      return [
+        note("Names, roles and Java usernames are public. Leave the username blank for a placeholder. Skins come from MCHeads."),
+        section("Meet the Staff", listEditor({
+          items: draft.staff, title: "staff member",
+          itemTitle: (m) => m.name || m.username || "New staff member",
+          addLabel: "+ Add Staff Member",
+          makeNew: () => ({ name: "", role: "", username: "" }),
+          renderItem: (m) => [
+            field("Display name", m, "name"),
+            field("Role", m, "role"),
+            field("Java username", m, "username", { help: "Enter the exact name without @." }),
+          ],
+        })),
+      ];
+    },
+
     poll() {
       const counts = Object.fromEntries((C.poll ? C.poll.counts() : []).map((c) => [c.id, c]));
       const anyLive = Object.values(counts).some((c) => c.live);
@@ -446,6 +464,11 @@
      Publish / export
      ========================================================= */
   async function publish() {
+    if (draft.staff.some(m => !m.role.trim() || (!m.name.trim() && !m.username.trim()) ||
+        (m.username.trim() && !/^[a-zA-Z0-9_]{3,16}$/.test(m.username.trim())))) {
+      setStatus("Check Staff. Each member needs a role and name or username. Java usernames use 3–16 letters, numbers or underscores.", "err");
+      return;
+    }
     const pin = getPin();
     if (!pin) { setStatus("Session expired. Log in again.", "err"); return; }
     if (!POLL_API_URL) { setStatus("No backend URL is set.", "err"); return; }
