@@ -410,7 +410,7 @@
           addLabel: "+ Add Staff Member",
           makeNew: () => ({ name: "", role: "", username: "" }),
           renderItem: (m) => [
-            field("Display name", m, "name"),
+            field("First name", m, "name"),
             field("Role", m, "role"),
             field("Java username", m, "username", { help: "Enter the exact name without @." }),
           ],
@@ -464,6 +464,10 @@
      Publish / export
      ========================================================= */
   async function publish() {
+    if (draft.staff.some(m => /\s/.test(m.name.trim()))) {
+      setStatus("Use first names only in the Staff tab.", "err");
+      return;
+    }
     if (draft.staff.some(m => !m.role.trim() || (!m.name.trim() && !m.username.trim()) ||
         (m.username.trim() && !/^[a-zA-Z0-9_]{3,16}$/.test(m.username.trim())))) {
       setStatus("Check Staff. Each member needs a role and name or username. Java usernames use 3–16 letters, numbers or underscores.", "err");

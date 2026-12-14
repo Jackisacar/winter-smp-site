@@ -88,14 +88,14 @@ const DEFAULT_CONFIG = Object.freeze({
     joinText: "Join our Discord to join, or fill out this form if you don't have Discord.",
   },
   staff: [
-    { name: "Jack Clouse", role: "Co-owner, Lead Programmer", username: "Jackisacar" },
-    { name: "Harris Felkins", role: "Co-owner, PR Manager", username: "FPSMXD" },
-    { name: "Saji Beyer", role: "Co-owner, Datapack and Build Team", username: "PotatoEatr" },
-    { name: "Liam Goff", role: "Admin", username: "Gobrrrrrt" },
-    { name: "Sam Wardlow", role: "Lead Builder", username: "SurvivalPlayzzz" },
-    { name: "Jayden Huang", role: "Programmer, Builder", username: "JustAMartian" },
-    { name: "Cade Duncan", role: "Mod, Builder", username: "cometfox" },
-    { name: "Nathan Byars", role: "Builder", username: "EmptyRain108" },
+    { name: "Jack", role: "Co-owner, Lead Programmer", username: "Jackisacar" },
+    { name: "Harris", role: "Co-owner, PR Manager", username: "FPSMXD" },
+    { name: "Saiji", role: "Co-owner, Datapack and Build Team", username: "PotatoEatr" },
+    { name: "Liam", role: "Admin", username: "Gobrrrrrt" },
+    { name: "Sam", role: "Lead Builder", username: "SurvivalPlayzzz" },
+    { name: "Jayden", role: "Programmer, Builder", username: "JustAMartian" },
+    { name: "Cade", role: "Mod, Builder", username: "cometfox" },
+    { name: "Nathan", role: "Builder", username: "EmptyRain108" },
   ],
   poll: {
     // seed = offline fallback count only; live counts come from the sheet
@@ -142,6 +142,12 @@ function mergeDefaults(def, cfg) {
 // the current textVersion get the current default page text.
 function fromStored(raw) {
   const out = mergeDefaults(DEFAULT_CONFIG, raw);
+  // Older browser copies may still contain full staff names.
+  out.staff = out.staff.map(member => {
+    const first = member.name.trim().split(/\s+/)[0];
+    const name = member.username === "PotatoEatr" && first === "Saji" ? "Saiji" : first;
+    return { ...member, name };
+  });
   if ((Number(raw && raw.textVersion) || 1) < DEFAULT_CONFIG.textVersion) {
     out.text = clone(DEFAULT_CONFIG.text);
     out.textVersion = DEFAULT_CONFIG.textVersion;
