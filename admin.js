@@ -120,6 +120,7 @@
     ["text", "Page Text"],
     ["poll", "Poll Controls"],
     ["staff", "Staff"],
+    ["gallery", "Gallery"],
   ];
 
   const statusEl = h("p", { class: "adm-status", "aria-live": "polite" });
@@ -401,6 +402,45 @@
       ];
     },
 
+    gallery() {
+      return [
+        section("Photo Gallery",
+          note("Paste a public HTTPS image link, or upload photos to the site's gallery folder on GitHub and enter each filename here."),
+          h("a", { class: "adm-link", target: "_blank", rel: "noopener", href: "https://github.com/Jackisacar/winter-smp-site/upload/main/gallery" }, "Upload photos on GitHub"),
+          note("GitHub uploads are public immediately after you commit them. Allow a minute for the preview to load. Removing a photo here only removes it from the gallery."),
+          listEditor({
+            items: draft.gallery, title: "photo",
+            itemTitle: (photo, i) => photo.caption || "Photo " + (i + 1),
+            addLabel: "+ Add Photo",
+            makeNew: () => ({ url: "", caption: "" }),
+            renderItem: photo => {
+              const preview = h("div", { class: "adm-photo", "aria-live": "polite" });
+              let timer;
+              const draw = () => {
+                const src = C.photoUrl(photo.url);
+                if (!src) {
+                  preview.textContent = photo.url.trim() ? "Use an HTTPS link or an image filename." : "Preview will appear here.";
+                  return;
+                }
+                const img = h("img", { alt: "Photo preview", referrerpolicy: "no-referrer" });
+                img.onerror = () => img.replaceWith("Image couldn't load. Check the link or wait for GitHub Pages.");
+                preview.replaceChildren(img);
+                img.src = src;
+              };
+              draw();
+              return [
+                field("Image link or filename", photo, "url", {
+                  placeholder: "winter-spawn.png",
+                  onChange: () => { clearTimeout(timer); timer = setTimeout(draw, 350); }
+                }),
+                preview,
+                field("Caption (optional)", photo, "caption", { placeholder: "First night at spawn" }),
+              ];
+            },
+          })),
+      ];
+    },
+
     staff() {
       return [
         note("Names, roles and Java usernames are public. Leave the username blank for a placeholder. Skins come from MCHeads."),
@@ -464,6 +504,11 @@
      Publish / export
      ========================================================= */
   async function publish() {
+    const invalidPhoto = draft.gallery.findIndex(p => !C.photoUrl(p.url));
+    if (invalidPhoto !== -1) {
+      setStatus("Check Gallery photo " + (invalidPhoto + 1) + ". Enter an HTTPS link or image filename, or remove the empty entry.", "err");
+      return;
+    }
     if (draft.staff.some(m => /\s/.test(m.name.trim()))) {
       setStatus("Use first names only in the Staff tab.", "err");
       return;

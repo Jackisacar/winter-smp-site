@@ -87,6 +87,7 @@ const DEFAULT_CONFIG = Object.freeze({
     ],
     joinText: "Join our Discord to join, or fill out this form if you don't have Discord.",
   },
+  gallery: [],
   staff: [
     { name: "Jack", role: "Co-owner, Lead Programmer", username: "Jackisacar" },
     { name: "Harris", role: "Co-owner, PR Manager", username: "FPSMXD" },
@@ -309,6 +310,66 @@ Site.onApply((cfg, prev) => {
     return item;
   }));
 });
+
+/* Photos live on GitHub Pages or an HTTPS image host. Only links and captions are saved. */
+function photoUrl(value) {
+  const src = String(value || "").trim();
+  if (!src) return "";
+  if (!/[\\/]/.test(src) && /\.(png|jpe?g|webp|gif|avif)$/i.test(src)) {
+    return new URL("gallery/" + encodeURIComponent(src), document.baseURI).href;
+  }
+  try {
+    const url = new URL(src);
+    if (url.protocol !== "https:" || url.username || url.password) return "";
+    if (url.hostname === "github.com" && url.pathname.startsWith("/Jackisacar/winter-smp-site/blob/main/gallery/")) {
+      return new URL("gallery/" + url.pathname.split("/").pop(), document.baseURI).href;
+    }
+    return url.href;
+  } catch { return ""; }
+}
+window.Commons.photoUrl = photoUrl;
+
+(function gallery() {
+  const grid = $("gallery-grid"), viewer = $("gallery-viewer");
+  $("gallery-close").onclick = () => viewer.close();
+  viewer.onclick = e => { if (e.target === viewer) viewer.close(); };
+  Site.onApply((cfg, prev) => {
+    if (same(cfg.gallery, prev.gallery)) return;
+    if (viewer.open) viewer.close();
+    const photos = cfg.gallery.filter(p => photoUrl(p?.url));
+    $("gallery-empty").hidden = photos.length > 0;
+    grid.replaceChildren(...photos.map((p, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      const caption = String(p.caption || "").trim();
+      const label = caption || "server photo " + (i + 1);
+      button.setAttribute("aria-label", "Enlarge " + label);
+      const image = new Image();
+      image.alt = "";
+      image.loading = "lazy";
+      image.referrerPolicy = "no-referrer";
+      image.onerror = () => {
+        button.disabled = true;
+        button.textContent = "Photo unavailable";
+      };
+      image.src = photoUrl(p.url);
+      button.append(image);
+      if (caption) {
+        const text = document.createElement("span");
+        text.textContent = caption;
+        button.append(text);
+      }
+      button.onclick = () => {
+        $("gallery-image").referrerPolicy = "no-referrer";
+        $("gallery-image").src = image.src;
+        $("gallery-image").alt = label;
+        $("gallery-caption").textContent = caption;
+        viewer.showModal();
+      };
+      return button;
+    }));
+  });
+})();
 
 /* ---------- Copy IP ---------- */
 const copyBtn = $("copy-ip");

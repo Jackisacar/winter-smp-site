@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=20261214b">
+  <link rel="stylesheet" href="styles.css?v=20261214c">
 </head>
 <body>
   <header class="nav">
@@ -27,6 +27,7 @@
           <li><a href="#gameplay">Gameplay</a></li>
           <li><a href="#schedule">Schedule</a></li>
           <li hidden><a href="#staff">Staff</a></li>
+          <li><a href="#gallery">Gallery</a></li>
           <li><a href="#join">Join</a></li>
         </ul>
       </nav>
@@ -255,6 +256,25 @@
       </div>
     </section>
 
+    <section id="gallery" class="section" aria-labelledby="gallery-title">
+      <div class="container">
+        <h2 class="section-title" id="gallery-title">Photo Gallery</h2>
+        <div id="gallery-empty" class="gallery-empty">
+          <svg width="48" height="36" viewBox="0 0 24 18" shape-rendering="crispEdges" aria-hidden="true">
+            <path fill="none" stroke="currentColor" stroke-width="2" d="M1 1h22v16H1z"/>
+            <path fill="currentColor" d="M16 4h3v3h-3zM4 14v-2h2v-2h2V8h2V6h2v2h2v2h2v2h2v-2h2v4z"/>
+          </svg>
+          <p>No photos yet. Check back after our first session!</p>
+        </div>
+        <div id="gallery-grid" class="gallery-grid"></div>
+        <dialog id="gallery-viewer" aria-label="Photo viewer">
+          <button type="button" aria-label="Close photo" id="gallery-close">×</button>
+          <img id="gallery-image" alt="">
+          <p id="gallery-caption"></p>
+        </dialog>
+      </div>
+    </section>
+
     <!-- JOIN -->
     <section id="join" class="section">
       <div class="container">
@@ -279,7 +299,7 @@
     </div>
   </footer>
 
-  <script src="script.js?v=20261214b"></script>
-  <script src="admin.js?v=20261214b"></script>
+  <script src="script.js?v=20261214c"></script>
+  <script src="admin.js?v=20261214c"></script>
 </body>
 </html>
