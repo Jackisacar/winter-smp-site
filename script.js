@@ -93,7 +93,7 @@ const DEFAULT_CONFIG = Object.freeze({
     { name: "Harris", role: "Co-owner, PR Manager", username: "FPSMXD" },
     { name: "Saiji", role: "Co-owner, Datapack and Build Team", username: "PotatoEatr" },
     { name: "Liam", role: "Admin", username: "Gobrrrrrt" },
-    { name: "Sam Wardlow", role: "Lead Builder", username: "SurvivalPlayzzz" },
+    { name: "Sam", role: "Lead Builder", username: "SurvivalPlayzzz" },
     { name: "Jayden", role: "Programmer, Builder", username: "JustAMartian" },
     { name: "Cade", role: "Mod, Builder", username: "cometfox" },
     { name: "Nathan", role: "Builder", username: "EmptyRain108" },
