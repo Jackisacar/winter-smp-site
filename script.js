@@ -71,6 +71,20 @@ const DEFAULT_CONFIG = Object.freeze({
       { title: "Villager Trade Nerfs", body: "Villagers can no longer sell emeralds for items; emeralds can only be gathered from mining, looting the Chateau and Dungeon, fishing, and Santa. Librarians are heavily nerfed (first trade level does not sell enchanted books)." },
       { title: "Fishing Buff", body: "To make up for the villager nerf, fishing loot tables have been buffed (higher rates of enchanted books and emeralds)." },
     ],
+    // Crafting Recipe Changes table (Item | Recipe Change)
+    crafting: [
+      { item: "Wooden & Stone Buttons", change: "1 plank or stone makes 4 buttons" },
+      { item: "Rails", change: "6 iron nuggets + 1 stick make 8 rails" },
+      { item: "Powered Rails", change: "6 gold nuggets + 1 stick + redstone makes 4 powered rails" },
+      { item: "Detector & Activator Rails", change: "Both have revised recipes" },
+      { item: "Minecart", change: "3 iron ingots + 2 iron nuggets" },
+      { item: "TNT Minecart", change: "New recipe using TNT, iron ingots, and iron nuggets" },
+      { item: "Dispenser", change: "Stone-tool materials, string, and redstone (or alternate: dropper + string)" },
+      { item: "TNT", change: "4 sand or red sand + 4 paper + 1 gunpowder" },
+      { item: "Redstone Dust", change: "4 sugar/glowstone dust + 1 red dye makes 8 redstone dust" },
+      { item: "Slimeballs", change: "1 magma cream makes 4 slimeballs" },
+      { item: "Pointed Dripstone", change: "2 stone crafting materials + 1 stick makes 8 pointed dripstone" },
+    ],
     chateau: [
       { title: "PVP Timer", body: "When you leave the Chateau/Dungeon, you will be marked for 20 seconds; during this timeframe, people can kill you and NOT lose hearts (this prevents fighting inside the chateau then running away)" },
       { title: "Building Protection", body: "The Chateau cannot be mined, but blocks can still be placed; blocks placed by players can still be destroyed. In the dungeon, you cannot place or break any blocks. There is a yellow perimeter marking the Chateau zone and a red one marking the dungeon" },
@@ -547,6 +561,10 @@ Site.onApply((cfg, prev) => {
   const grids = document.querySelectorAll("#gameplay .feature-grid");
   if (changed("removed")) renderFeatures(grids[0], t.removed);
   if (changed("chateau")) renderFeatures(grids[1], t.chateau);
+  if (changed("crafting")) {
+    $("crafting-rows").innerHTML = (t.crafting || [])
+      .map((r) => `<tr><th scope="row">${inlineFmt(r.item)}</th><td>${inlineFmt(r.change)}</td></tr>`).join("");
+  }
   if (changed("gifts")) renderFeatures(grids[2], t.gifts);
   if (changed("joinText")) document.querySelector(".join-text").textContent = t.joinText;
 });

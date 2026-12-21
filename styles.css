@@ -344,6 +344,15 @@ h1 { font-size: clamp(2.5rem, 5.4vw, 4.1rem); line-height: 1.04; font-weight: 70
 .lives-table td:last-child { font-weight: 700; }
 .swatch { display: inline-block; width: .85rem; height: .85rem; border-radius: 2px; background: var(--c); margin-right: .55rem; vertical-align: -1px; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .25); }
 
+/* Crafting Recipe Changes: Item | Recipe Change ledger */
+.recipe-card { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: .4rem 1.5rem .6rem; }
+.recipe-table { width: 100%; border-collapse: collapse; font-size: .97rem; }
+.recipe-table thead th { text-align: left; color: var(--muted); font-weight: 600; font-size: .85rem; padding: .7rem .8rem .5rem 0; border-bottom: 2px solid var(--border); }
+.recipe-table tbody th, .recipe-table td { text-align: left; vertical-align: top; padding: .75rem .8rem .75rem 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.recipe-table tbody tr:last-child > * { border-bottom: 0; }
+.recipe-table tbody th { width: 34%; color: var(--text); font-weight: 700; }
+.recipe-table td { color: var(--muted); }
+
 /* Feature lists: two-column ledger like the rules */
 .feature-grid {
   display: grid; grid-template-columns: 1fr 1fr; column-gap: 3rem;
@@ -627,6 +636,7 @@ select.adm-input option { background: var(--surface); }
   .hero-side { grid-template-columns: 1fr; }
   .tab-list { display: grid; grid-template-columns: 1fr 1fr; }
   .tab { font-size: .88rem; padding: .55rem .7rem; }
+  .tab-list .tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
   .nav-links { gap: 1rem; }
@@ -635,6 +645,9 @@ select.adm-input option { background: var(--surface); }
   .dock-ip { font-size: 1.02rem; }
   .dock-row .btn { margin-left: 0; width: 100%; }
   .card { padding: 1.15rem 1.05rem; }
+  .recipe-card { padding: .3rem 1rem .5rem; }
+  .recipe-table { font-size: .92rem; }
+  .recipe-table tbody th { width: 40%; }
   .poll-head, .poll-options, .poll-footer { padding-left: 1rem; padding-right: 1rem; }
   .poll-option { gap: .6rem; padding: .62rem .7rem; }
   .poll-label { font-size: .9rem; }

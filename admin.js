@@ -385,6 +385,13 @@
           field("Mods title", si, "modsTitle"),
           field("Mods text", si, "modsBody", { type: "textarea", rows: 2 })),
         features("removed", "Removed & Modified Features"),
+        section("Crafting Recipe Changes", listEditor({
+          items: t.crafting, title: "recipe",
+          itemTitle: (r, i) => r.item || `Recipe ${i + 1}`,
+          addLabel: "+ Add Recipe",
+          makeNew: () => ({ item: "New item", change: "" }),
+          renderItem: (r) => [field("Item", r, "item"), field("Recipe Change", r, "change", { type: "textarea", rows: 2 })],
+        })),
         features("chateau", "Chateau & Dungeon"),
         features("gifts", "Gifts & Events"),
         section("Join",
