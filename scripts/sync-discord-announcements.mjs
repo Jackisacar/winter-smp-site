@@ -49,26 +49,54 @@ function cleanContent(m) {
     .replace(/<t:(\d+)(?::\w)?>/g, (_, s) => new Date(Number(s) * 1000).toUTCString());
 }
 
-const items = messages
-  // regular posts and replies only (skip joins, pins, thread notices…)
-  .filter((m) => m.type === 0 || m.type === 19)
-  .map((m) => ({
+// A forwarded post keeps its text and images in a snapshot of the original.
+const forwardOf = (m) => m.message_snapshots?.[0]?.message || null;
+
+function toItem(m) {
+  const fwd = forwardOf(m);
+  const text = [cleanContent(m), fwd ? cleanContent(fwd) : ""].filter(Boolean).join("\n\n");
+  return {
     id: m.id,
     time: m.timestamp,
     author: m.member?.nick || m.author?.global_name || m.author?.username || "Staff",
-    content: cleanContent(m).slice(0, 2000),
+    content: text.slice(0, 2000),
     // Discord image links expire after about a day; the regular sync refreshes them.
-    images: (m.attachments || [])
+    images: [...(m.attachments || []), ...(fwd?.attachments || [])]
       .filter((a) => (a.content_type || "").startsWith("image/"))
       .slice(0, 4)
       .map((a) => a.url),
-  }))
-  .filter((m) => m.content || m.images.length);
+  };
+}
+
+// Why a post can't be shown. These logs are public, so never print post text.
+function skipReason(m, item) {
+  // regular posts and replies only (skip joins, pins, thread notices…)
+  if (m.type !== 0 && m.type !== 19) return `system message (type ${m.type})`;
+  if (item.content || item.images.length) return "";
+  if (m.poll) return "poll with no text";
+  if ((m.embeds || []).length || forwardOf(m)?.embeds?.length) return "embed only";
+  if ((m.attachments || []).length || forwardOf(m)?.attachments?.length) return "non-image attachment only";
+  if ((m.sticker_items || []).length) return "sticker only";
+  return "no text (empty, or Message Content Intent is off)";
+}
+
+const items = [];
+let forwarded = 0;
+for (const m of messages) {
+  const item = toItem(m);
+  const reason = skipReason(m, item);
+  if (reason) {
+    console.log(`Skipped ${m.id} (${m.timestamp}): ${reason}`);
+    continue;
+  }
+  if (forwardOf(m)) forwarded++;
+  items.push(item);
+}
 
 if (messages.length && !items.some((m) => m.content)) {
   console.warn("Posts came back with no text: check Message Content Intent is on.");
 }
-console.log(`Fetched ${items.length} announcement(s).`);
+console.log(`Read ${messages.length} message(s): ${items.length} usable (${forwarded} forwarded), ${messages.length - items.length} skipped.`);
 
 const post = await fetch(APPS_SCRIPT_URL, {
   method: "POST",
