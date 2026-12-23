@@ -4,12 +4,14 @@
 //
 // Env: DISCORD_BOT_TOKEN, SYNC_SECRET (secrets), ANNOUNCEMENTS_CHANNEL_IDS
 //      (comma-separated), APPS_SCRIPT_URL, ANNOUNCEMENTS_LIMIT (per channel,
-//      optional, default 10)
+//      optional, default 10), HIDDEN_MESSAGE_IDS (comma-separated, optional:
+//      posts to keep off the website)
 
 const {
   DISCORD_BOT_TOKEN, SYNC_SECRET, APPS_SCRIPT_URL,
 } = process.env;
 const CHANNEL_IDS = (process.env.ANNOUNCEMENTS_CHANNEL_IDS || "").split(",").map((id) => id.trim()).filter(Boolean);
+const HIDDEN_IDS = new Set((process.env.HIDDEN_MESSAGE_IDS || "").split(",").map((id) => id.trim()).filter(Boolean));
 const LIMIT = Math.min(50, Number(process.env.ANNOUNCEMENTS_LIMIT) || 10);
 
 if (!CHANNEL_IDS.length) {
@@ -79,6 +81,7 @@ function toItem(m) {
 
 // Why a post can't be shown. These logs are public, so never print post text.
 function skipReason(m, item) {
+  if (HIDDEN_IDS.has(m.id)) return "hidden on purpose (HIDDEN_MESSAGE_IDS)";
   // regular posts and replies only (skip joins, pins, thread notices…)
   if (m.type !== 0 && m.type !== 19) return `system message (type ${m.type})`;
   if (item.content || item.images.length) return "";

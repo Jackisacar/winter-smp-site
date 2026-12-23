@@ -38,4 +38,6 @@ jobs:
           # minecraft-info, minecraft-announcements
           ANNOUNCEMENTS_CHANNEL_IDS: "1577521959829512222,1583579721877426226"
           ANNOUNCEMENTS_LIMIT: "10"
+          # posts to keep off the website (comma-separated Discord message IDs)
+          HIDDEN_MESSAGE_IDS: "1584797681673310402"
           APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyU69HVX8UixsHsy5L2g94Pwb_00K7Xb4TArNnTE7vtgIhHllcUdXTVyJj5mbB00PPmgg/exec"
