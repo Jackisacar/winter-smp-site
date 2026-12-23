@@ -121,6 +121,7 @@
     ["poll", "Poll Controls"],
     ["staff", "Staff"],
     ["gallery", "Gallery"],
+    ["videos", "Videos"],
   ];
 
   const statusEl = h("p", { class: "adm-status", "aria-live": "polite" });
@@ -298,6 +299,7 @@
         section("Links",
           field("Discord Invite URL", s, "discordInvite", { type: "url", placeholder: "https://discord.gg/…" }),
           field("Whitelist Form URL", s, "whitelistForm", { type: "url", placeholder: "https://forms.gle/…" }),
+          field("Instagram Profile URL", s, "instagram", { type: "url", placeholder: "https://www.instagram.com/…", help: "Used by the Follow us button. Leave blank to hide it." }),
           note("Links must start with https:// (or http://) or they're ignored.")),
         section("Announcement Banner",
           field("Show banner at the top of the site", b, "enabled", { type: "checkbox" }),
@@ -448,6 +450,23 @@
       ];
     },
 
+    videos() {
+      return [
+        section("Instagram Videos",
+          note("In Instagram, open the Reel or post, tap Share, then Copy link, and paste it here. The account must be public."),
+          listEditor({
+            items: draft.videos, title: "video",
+            itemTitle: (v, i) => v.caption || "Video " + (i + 1),
+            addLabel: "+ Add Video",
+            makeNew: () => ({ url: "", caption: "" }),
+            renderItem: (v) => [
+              field("Instagram link", v, "url", { type: "url", placeholder: "https://www.instagram.com/reel/…" }),
+              field("Caption (optional)", v, "caption", { placeholder: "Session 1 highlights" }),
+            ],
+          })),
+      ];
+    },
+
     staff() {
       return [
         note("Names, roles and Java usernames are public. Leave the username blank for a placeholder. Skins come from MCHeads."),
@@ -514,6 +533,11 @@
     const invalidPhoto = draft.gallery.findIndex(p => !C.photoUrl(p.url));
     if (invalidPhoto !== -1) {
       setStatus("Check Gallery photo " + (invalidPhoto + 1) + ". Enter an HTTPS link or image filename, or remove the empty entry.", "err");
+      return;
+    }
+    const invalidVideo = draft.videos.findIndex(v => !C.instagramEmbed(v.url));
+    if (invalidVideo !== -1) {
+      setStatus("Check video " + (invalidVideo + 1) + " in the Videos tab. Paste a link to an Instagram Reel or post, or remove the empty entry.", "err");
       return;
     }
     if (draft.staff.some(m => /\s/.test(m.name.trim()))) {

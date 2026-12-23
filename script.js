@@ -29,6 +29,7 @@ const DEFAULT_CONFIG = Object.freeze({
     bedrockPort: "23565",
     discordInvite: "https://discord.gg/ReNbbhAAQ6",
     whitelistForm: "https://forms.gle/MU5oBbzp33oU38ku7",
+    instagram: "https://www.instagram.com/the_commons_fhs/",
   },
   banner: { enabled: false, message: "" },
   // Times are Central Time wall-clock (America/Chicago)
@@ -107,6 +108,11 @@ const DEFAULT_CONFIG = Object.freeze({
   galleryVersion: 1,
   gallery: [
     { url: "chateau-night.webp", caption: "The Chateau at night", since: 1 },
+  ],
+  // Public Instagram Reels or posts
+  videos: [
+    { url: "https://www.instagram.com/reel/Dg_cspLpw3-/", caption: "The Commons - Winter Edition Guide" },
+    { url: "https://www.instagram.com/reel/DhTrCgyBqff/", caption: "We're back, and bigger than ever" },
   ],
   staff: [
     { name: "Jack", role: "Co-owner, Lead Programmer", username: "Jackisacar" },
@@ -297,6 +303,9 @@ Site.onApply((cfg, prev) => {
   if (discord) $("link-discord").href = discord;
   const form = safeUrl(s.whitelistForm);
   if (form) $("link-form").href = form;
+  const insta = safeUrl(s.instagram);
+  $("link-instagram").hidden = !insta;
+  if (insta) $("link-instagram").href = insta;
 
   const banner = $("site-banner");
   const msg = String(cfg.banner.message || "").trim();
@@ -394,6 +403,64 @@ window.Commons.photoUrl = photoUrl;
       };
       return button;
     }));
+  });
+})();
+
+/* ---------- Instagram videos ----------
+   Nothing loads from Instagram until a visitor presses a video's button. */
+function instagramEmbed(value) {
+  try {
+    const url = new URL(String(value || "").trim());
+    if (url.protocol !== "https:" || !/^(www\.|m\.)?instagram\.com$/.test(url.hostname)) return "";
+    const m = url.pathname.match(/^\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]+)\/?$/);
+    return m ? `https://www.instagram.com/${m[1] === "p" ? "p" : "reel"}/${m[2]}/embed/` : "";
+  } catch { return ""; }
+}
+window.Commons.instagramEmbed = instagramEmbed;
+
+(function videos() {
+  const list = $("video-list");
+  const PLAY = '<svg class="px-icon" width="30" height="30" viewBox="0 0 10 10" aria-hidden="true"><path fill="currentColor" d="M2 0h2v1h1v1h1v1h1v1h1v2H7v1H6v1H5v1H4v1H2z"/></svg>';
+
+  Site.onApply((cfg, prev) => {
+    if (list.childElementCount && same(cfg.videos, prev?.videos)) return; // keep a playing video running
+    const items = cfg.videos.filter((v) => instagramEmbed(v?.url));
+    $("videos").hidden = document.querySelector('a[href="#videos"]').parentElement.hidden = !items.length;
+    list.replaceChildren(...items.map((v, i) => {
+      const caption = String(v.caption || "").trim();
+      const title = caption || `Instagram video ${i + 1}`;
+      const item = document.createElement("li");
+      item.className = "video-card";
+      item.innerHTML = `
+        <button class="video-load" type="button" aria-label="Load video: ${esc(title)}">${PLAY}<span>Load video</span></button>
+        <div class="video-foot">
+          <h3>${esc(title)}</h3>
+          <a href="${esc(instagramEmbed(v.url).replace(/embed\/$/, ""))}" target="_blank" rel="noopener">Watch on Instagram</a>
+        </div>`;
+      item.querySelector(".video-load").onclick = (e) => {
+        const frame = document.createElement("iframe");
+        frame.className = "video-frame";
+        frame.title = title;
+        frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+        frame.allowFullscreen = true;
+        frame.setAttribute("scrolling", "no"); // its height is set from the embed's own message
+        frame.src = instagramEmbed(v.url);
+        e.currentTarget.replaceWith(frame);
+        frame.focus();
+      };
+      return item;
+    }));
+  });
+
+  // Instagram's embed reports its own height
+  window.addEventListener("message", (e) => {
+    if (e.origin !== "https://www.instagram.com") return;
+    const frame = [...list.querySelectorAll("iframe")].find((f) => f.contentWindow === e.source);
+    if (!frame) return;
+    let msg = e.data;
+    try { if (typeof msg === "string") msg = JSON.parse(msg); } catch { return; }
+    const height = Number(msg?.type === "MEASURE" && msg.details?.height);
+    if (height > 100 && height < 2000) frame.style.height = `${Math.ceil(height)}px`;
   });
 })();
 

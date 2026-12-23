@@ -102,7 +102,7 @@ code {
 .nav-links a:hover { color: var(--text); border-bottom-color: var(--accent); }
 
 /* anchor targets clear the sticky header */
-#news, #rules, #gameplay, #schedule, #staff, #gallery, #join { scroll-margin-top: 5.25rem; }
+#news, #rules, #gameplay, #schedule, #staff, #gallery, #videos, #join { scroll-margin-top: 5.25rem; }
 
 /* =========================================================
    TYPE
@@ -490,6 +490,25 @@ h1 { font-size: clamp(2.5rem, 5.4vw, 4.1rem); line-height: 1.04; font-weight: 70
 #gallery-viewer::backdrop { background: rgba(5,10,18,.88); }
 #gallery-image { display: block; max-width: 100%; max-height: 78vh; margin: auto; object-fit: contain; }
 #gallery-close { position: absolute; top: .5rem; right: .5rem; width: 44px; height: 44px; color: var(--text); background: var(--bg); border: 1px solid var(--border-interactive); font-size: 1.6rem; cursor: pointer; border-radius: var(--radius); }
+/* INSTAGRAM VIDEOS */
+.videos-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.4rem; }
+.videos-head .section-title { margin-bottom: 0; }
+.videos-head .btn[hidden] { display: none; }
+.video-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 326px), 420px)); gap: 1rem; align-items: start; list-style: none; }
+.video-card { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.video-load {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem;
+  width: 100%; aspect-ratio: 16/9; cursor: pointer; border: 0;
+  font: inherit; font-weight: 700; color: var(--text); background: var(--surface-2);
+}
+.video-load .px-icon { color: var(--accent); }
+.video-load:hover { background: var(--steel-fill); }
+.video-load:focus-visible { outline-offset: -4px; }
+.video-frame { display: block; width: 100%; height: 640px; border: 0; background: #FFFFFF; }
+.video-foot { padding: .8rem 1rem 1rem; border-top: 1px solid var(--border); }
+.video-foot h3 { font-size: 1.02rem; overflow-wrap: anywhere; }
+.video-foot a { font-size: .92rem; font-weight: 600; }
+
 .adm-photo { font-size: .85rem; padding: .75rem; }
 .adm-photo img { display: block; width: 100%; max-height: 180px; object-fit: contain; }
 
@@ -631,6 +650,7 @@ select.adm-input option { background: var(--surface); }
   .card-wide { grid-row: auto; border-right: 0; border-bottom: 1px solid var(--border); }
 }
 @media (max-width: 720px) {
+  .nav-links { gap: 1rem; }
   .rules-list { columns: 1; }
   .feature-grid { grid-template-columns: 1fr; }
   .hero-side { grid-template-columns: 1fr; }
@@ -639,7 +659,7 @@ select.adm-input option { background: var(--surface); }
   .tab-list .tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
-  .nav-links { gap: 1rem; }
+  .nav-links { gap: .7rem; }
   .hero { padding: 2.2rem 0 2.6rem; }
   .section { padding: 3.2rem 0; }
   .dock-ip { font-size: 1.02rem; }
@@ -664,8 +684,8 @@ select.adm-input option { background: var(--surface); }
   .staff-skin img { height: 128px; }
   .staff-member h3 { font-size: 1.1rem; }
   .brand-logo { width: 32px; height: 32px; }
-  .nav-links { gap: 1.6vw; }
-  .nav-links a { font-size: min(3vw, .86rem); }
+  .nav-links { gap: 1.3vw; }
+  .nav-links a { font-size: min(2.8vw, .86rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {
