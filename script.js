@@ -101,7 +101,13 @@ const DEFAULT_CONFIG = Object.freeze({
     ],
     joinText: "Join our Discord to join, or fill out this form if you don't have Discord.",
   },
-  gallery: [],
+  // Photos in the gallery/ folder. Set `since` to a new galleryVersion when
+  // adding one: configs published before that version get the photo added once,
+  // so removing it later in the admin panel sticks.
+  galleryVersion: 1,
+  gallery: [
+    { url: "chateau-night.webp", caption: "The Chateau at night", since: 1 },
+  ],
   staff: [
     { name: "Jack", role: "Co-owner, Lead Programmer", username: "Jackisacar" },
     { name: "Harris", role: "Co-owner, PR Manager", username: "FPSMXD" },
@@ -166,6 +172,12 @@ function fromStored(raw) {
   if ((Number(raw && raw.textVersion) || 1) < DEFAULT_CONFIG.textVersion) {
     out.text = clone(DEFAULT_CONFIG.text);
     out.textVersion = DEFAULT_CONFIG.textVersion;
+  }
+  const seen = Number(raw && raw.galleryVersion) || 0;
+  if (seen < DEFAULT_CONFIG.galleryVersion) {
+    const have = new Set(out.gallery.map((p) => p && p.url));
+    out.gallery = [...out.gallery, ...clone(DEFAULT_CONFIG.gallery).filter((p) => p.since > seen && !have.has(p.url))];
+    out.galleryVersion = DEFAULT_CONFIG.galleryVersion;
   }
   return out;
 }
@@ -1035,6 +1047,7 @@ Site.onApply((cfg, prev) => {
   // "previous" and only sections that differ get re-drawn.
   const first = Site.config;
   Site.shown = clone(DEFAULT_CONFIG);
+  Site.shown.gallery = []; // the HTML starts with an empty gallery
   Site.apply(first);
 
   fetchStatus();
