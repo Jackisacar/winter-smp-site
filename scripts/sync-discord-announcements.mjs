@@ -1,17 +1,19 @@
-// Reads the latest posts from the Discord announcements channel and sends
+// Reads the latest posts from the Discord announcement channels and sends
 // them to the Apps Script, which stores them in the "Announcements" tab.
 // Run by .github/workflows/discord-poll-sync.yml.
 //
-// Env: DISCORD_BOT_TOKEN, SYNC_SECRET (secrets), ANNOUNCEMENTS_CHANNEL_ID,
-//      APPS_SCRIPT_URL, ANNOUNCEMENTS_LIMIT (optional, default 10)
+// Env: DISCORD_BOT_TOKEN, SYNC_SECRET (secrets), ANNOUNCEMENTS_CHANNEL_IDS
+//      (comma-separated), APPS_SCRIPT_URL, ANNOUNCEMENTS_LIMIT (per channel,
+//      optional, default 10)
 
 const {
-  DISCORD_BOT_TOKEN, SYNC_SECRET, ANNOUNCEMENTS_CHANNEL_ID, APPS_SCRIPT_URL,
+  DISCORD_BOT_TOKEN, SYNC_SECRET, APPS_SCRIPT_URL,
 } = process.env;
+const CHANNEL_IDS = (process.env.ANNOUNCEMENTS_CHANNEL_IDS || "").split(",").map((id) => id.trim()).filter(Boolean);
 const LIMIT = Math.min(50, Number(process.env.ANNOUNCEMENTS_LIMIT) || 10);
 
-if (!ANNOUNCEMENTS_CHANNEL_ID) {
-  console.log("ANNOUNCEMENTS_CHANNEL_ID not set yet; skipping announcements.");
+if (!CHANNEL_IDS.length) {
+  console.log("ANNOUNCEMENTS_CHANNEL_IDS not set yet; skipping announcements.");
   process.exit(0);
 }
 for (const [name, value] of Object.entries({ DISCORD_BOT_TOKEN, SYNC_SECRET, APPS_SCRIPT_URL })) {
@@ -21,22 +23,29 @@ for (const [name, value] of Object.entries({ DISCORD_BOT_TOKEN, SYNC_SECRET, APP
   }
 }
 
-const res = await fetch(
-  `https://discord.com/api/v10/channels/${ANNOUNCEMENTS_CHANNEL_ID}/messages?limit=${LIMIT}`,
-  {
-    headers: {
-      Authorization: `Bot ${DISCORD_BOT_TOKEN}`,
-      "User-Agent": "DiscordBot (https://github.com/Jackisacar/winter-smp-site, 1.0)",
+// Each sync replaces everything stored, so if any channel can't be read, stop
+// here and leave the posts already on the site alone.
+const messages = [];
+for (const id of CHANNEL_IDS) {
+  const res = await fetch(
+    `https://discord.com/api/v10/channels/${id}/messages?limit=${LIMIT}`,
+    {
+      headers: {
+        Authorization: `Bot ${DISCORD_BOT_TOKEN}`,
+        "User-Agent": "DiscordBot (https://github.com/Jackisacar/winter-smp-site, 1.0)",
+      },
     },
-  },
-);
-if (!res.ok) {
-  const body = await res.text();
-  console.error(`Discord error ${res.status}: ${body}`);
-  if (res.status === 403) console.error("Give the bot View Channel + Read Message History in the announcements channel.");
-  process.exit(1);
+  );
+  if (!res.ok) {
+    console.error(`Discord error ${res.status} for channel ${id}: ${await res.text()}`);
+    if (res.status === 403) console.error("Give the bot View Channel + Read Message History in that channel.");
+    process.exit(1);
+  }
+  const found = await res.json();
+  console.log(`Channel ${id}: ${found.length} message(s).`);
+  messages.push(...found);
 }
-const messages = await res.json();
+messages.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)); // newest first
 
 // Turn Discord's raw mention codes into readable text.
 function cleanContent(m) {
