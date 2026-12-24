@@ -105,9 +105,11 @@ const DEFAULT_CONFIG = Object.freeze({
   // Photos in the gallery/ folder. Set `since` to a new galleryVersion when
   // adding one: configs published before that version get the photo added once,
   // so removing it later in the admin panel sticks.
-  galleryVersion: 1,
+  galleryVersion: 2,
   gallery: [
     { url: "chateau-night.webp", caption: "The Chateau at night", since: 1 },
+    { url: "chateau-overlook.png", caption: "Château overlook", since: 2 },
+    { url: "autumn-fort.webp", caption: "Autumn Fort", since: 2 },
   ],
   // Public Instagram Reels or posts
   videos: [
