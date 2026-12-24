@@ -494,7 +494,7 @@ h1 { font-size: clamp(2.5rem, 5.4vw, 4.1rem); line-height: 1.04; font-weight: 70
 .videos-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.4rem; }
 .videos-head .section-title { margin-bottom: 0; }
 .videos-head .btn[hidden] { display: none; }
-.video-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 326px), 420px)); gap: 1rem; align-items: start; list-style: none; }
+.video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 326px), 1fr)); gap: 1rem; align-items: start; list-style: none; }
 .video-card { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .video-load {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem;

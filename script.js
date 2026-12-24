@@ -113,10 +113,13 @@ const DEFAULT_CONFIG = Object.freeze({
     { url: "chateau-overlook.png", caption: "Château overlook", since: 2 },
     { url: "autumn-fort.webp", caption: "Autumn Fort", since: 2 },
   ],
-  // Public Instagram Reels or posts
+  // Public Instagram Reels or posts. `since` works like the gallery's: set it
+  // to a new videosVersion when adding one.
+  videosVersion: 1,
   videos: [
     { url: "https://www.instagram.com/reel/Dg_cspLpw3-/", caption: "The Commons - Winter Edition Guide" },
     { url: "https://www.instagram.com/reel/DhTrCgyBqff/", caption: "We're back, and bigger than ever" },
+    { url: "https://www.instagram.com/p/DhU41dvMTuz/", caption: "Something is coming out next session…", since: 1 },
   ],
   staff: [
     { name: "Jack", role: "Co-owner, Lead Programmer", username: "Jackisacar" },
@@ -193,6 +196,13 @@ function fromStored(raw) {
     const have = new Set(out.gallery.map((p) => p && p.url));
     out.gallery = [...out.gallery, ...clone(DEFAULT_CONFIG.gallery).filter((p) => p.since > seen && !have.has(p.url))];
     out.galleryVersion = DEFAULT_CONFIG.galleryVersion;
+  }
+  const seenVideos = Number(raw && raw.videosVersion) || 0;
+  if (seenVideos < DEFAULT_CONFIG.videosVersion) {
+    const key = (v) => instagramEmbed(v?.url).split("/")[4]; // same video as /p/ or /reel/
+    const have = new Set(out.videos.map(key));
+    out.videos = [...out.videos, ...clone(DEFAULT_CONFIG.videos).filter((v) => v.since > seenVideos && !have.has(key(v)))];
+    out.videosVersion = DEFAULT_CONFIG.videosVersion;
   }
   return out;
 }
