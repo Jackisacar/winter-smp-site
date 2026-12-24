@@ -35,9 +35,10 @@ const DEFAULT_CONFIG = Object.freeze({
   // Times are Central Time wall-clock (America/Chicago)
   // Bump sessionsVersion when changing these here: configs published before it
   // get these dates once, and later admin edits then stick.
-  sessionsVersion: 1,
+  sessionsVersion: 2,
   sessions: [
     { label: "Sunday 27", start: "2026-12-27T18:00", end: "2026-12-27T21:00" },
+    { label: "Monday 28", start: "2026-12-28T18:00", end: "2026-12-28T21:00" },
   ],
   countdown: { mode: "auto", message: "" }, // mode: auto | live | custom
   text: {
@@ -135,7 +136,7 @@ const DEFAULT_CONFIG = Object.freeze({
       { id: "wed23", label: "Wednesday 23: (6–9PM)", seed: 7, confirmed: true },
       { id: "sat26", label: "Saturday 26: (6–9PM)", seed: 6, confirmed: false },
       { id: "sun27", label: "Sunday 27: (6–9PM)", seed: 4, confirmed: true },
-      { id: "mon28", label: "Monday 28: (6–9PM)", seed: 6, confirmed: false },
+      { id: "mon28", label: "Monday 28: (6–9PM)", seed: 6, confirmed: true },
       { id: "tue29", label: "Tuesday 29: (6–9PM)", seed: 6, confirmed: false },
       { id: "wed30", label: "Wednesday 30: (6–9PM)", seed: 4, confirmed: false },
       { id: "thu31", label: "Thursday 31: (6–9PM)", seed: 6, confirmed: false },
@@ -185,7 +186,7 @@ function fromStored(raw) {
   if ((Number(raw && raw.sessionsVersion) || 0) < DEFAULT_CONFIG.sessionsVersion) {
     out.sessions = clone(DEFAULT_CONFIG.sessions);
     out.sessionsVersion = DEFAULT_CONFIG.sessionsVersion;
-    out.poll.options = out.poll.options.map((o) => (o.id === "sun27" ? { ...o, confirmed: true } : o));
+    out.poll.options = out.poll.options.map((o) => (["sun27", "mon28"].includes(o.id) ? { ...o, confirmed: true } : o));
   }
   const seen = Number(raw && raw.galleryVersion) || 0;
   if (seen < DEFAULT_CONFIG.galleryVersion) {
