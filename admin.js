@@ -562,9 +562,7 @@
         throw new Error((data && data.message) || (data && data.error) || "The server didn't accept the config.");
       }
       Site.commit(data.config);
-      draft = clone(Site.config);
-      Site.endPreview();
-      updateDirty();
+      changed(); // keep the same draft: the open form fields still edit it
       setStatus("Published Live!", "ok");
     } catch (err) {
       console.warn("Publish failed:", err);

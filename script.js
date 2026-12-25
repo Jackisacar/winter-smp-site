@@ -1062,12 +1062,12 @@ Site.onApply((cfg, prev) => {
         await fetchCounts();
       }
       setSync(state.selected.size ? "Vote saved" : "Vote removed");
+      if (pendingChanges().length) queuePost(); // clicks made while this was sending
     } catch (err) {
       console.warn("Poll vote failed:", err);
       setSync("Couldn't sync. Saved on this device, will retry");
     } finally {
-      posting = false;
-      if (pendingChanges().length) queuePost();
+      posting = false; // after a failure, the once-a-minute refresh retries
     }
   }
 
